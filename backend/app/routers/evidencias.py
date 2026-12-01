@@ -6,19 +6,6 @@ router = APIRouter(prefix="/api/evidencias", tags=["Evidências"])
 repo = EvidenciaRepository()
 
 
-@router.get("", response_model=list[EvidenciaOut])
-def listar_evidencias(id_incidente: int | None = Query(None)):
-    return repo.list_all(id_incidente=id_incidente)
-
-
-@router.get("/{id_evidencia}", response_model=EvidenciaOut)
-def obter_evidencia(id_evidencia: int):
-    row = repo.get_metadata_by_id(id_evidencia)
-    if not row:
-        raise HTTPException(status_code=404, detail="Evidência não encontrada.")
-    return row
-
-
 @router.post("", response_model=EvidenciaOut, status_code=status.HTTP_201_CREATED)
 async def enviar_evidencia(
     id_incidente: int = Form(...),

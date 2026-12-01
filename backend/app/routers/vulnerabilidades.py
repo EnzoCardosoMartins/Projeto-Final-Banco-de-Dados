@@ -11,14 +11,6 @@ def listar_vulnerabilidades():
     return repo.list_all()
 
 
-@router.get("/{id_vulnerabilidade}", response_model=VulnerabilidadeOut)
-def obter_vulnerabilidade(id_vulnerabilidade: int):
-    row = repo.get_by_id(id_vulnerabilidade)
-    if not row:
-        raise HTTPException(status_code=404, detail="Vulnerabilidade não encontrada.")
-    return row
-
-
 @router.post("", response_model=VulnerabilidadeOut, status_code=status.HTTP_201_CREATED)
 def criar_vulnerabilidade(payload: VulnerabilidadeCreate):
     return repo.create(payload)

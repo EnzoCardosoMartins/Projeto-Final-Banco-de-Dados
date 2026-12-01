@@ -11,14 +11,6 @@ def listar_equipes():
     return repo.list_all()
 
 
-@router.get("/{id_equipe}", response_model=EquipeOut)
-def obter_equipe(id_equipe: int):
-    row = repo.get_by_id(id_equipe)
-    if not row:
-        raise HTTPException(status_code=404, detail="Equipe não encontrada.")
-    return row
-
-
 @router.post("", response_model=EquipeOut, status_code=status.HTTP_201_CREATED)
 def criar_equipe(payload: EquipeCreate):
     return repo.create(payload)

@@ -11,14 +11,6 @@ def listar_analistas():
     return repo.list_all()
 
 
-@router.get("/{id_analista}", response_model=AnalistaOut)
-def obter_analista(id_analista: int):
-    row = repo.get_by_id(id_analista)
-    if not row:
-        raise HTTPException(status_code=404, detail="Analista não encontrado.")
-    return row
-
-
 @router.post("", response_model=AnalistaOut, status_code=status.HTTP_201_CREATED)
 def criar_analista(payload: AnalistaCreate):
     return repo.create(payload)

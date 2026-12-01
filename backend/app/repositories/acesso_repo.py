@@ -1,5 +1,4 @@
 from app.db import get_cursor
-from app.models.schemas import AcessoCreate
 
 
 class AcessoRepository:
@@ -43,23 +42,3 @@ class AcessoRepository:
             cursor.execute(sql, (id_acesso,))
             return cursor.fetchone()
 
-    def create(self, payload: AcessoCreate) -> dict:
-        sql = """
-            INSERT INTO Acesso (id_organizacao, sistema, usuario, ip, data_hora, tipo, resultado)
-            VALUES (%s, %s, %s, %s, COALESCE(%s, NOW()), %s, %s)
-        """
-        with get_cursor(commit=True) as (_, cursor):
-            cursor.execute(
-                sql,
-                (
-                    payload.id_organizacao,
-                    payload.sistema,
-                    payload.usuario,
-                    payload.ip,
-                    payload.data_hora,
-                    payload.tipo,
-                    payload.resultado,
-                ),
-            )
-            new_id = cursor.lastrowid
-        return self.get_by_id(new_id)

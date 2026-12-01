@@ -18,14 +18,6 @@ def listar_ativos(id_organizacao: int | None = Query(None)):
     return repo.list_all(id_organizacao=id_organizacao)
 
 
-@router.get("/{id_ativo}", response_model=AtivoOut)
-def obter_ativo(id_ativo: int):
-    row = repo.get_by_id(id_ativo)
-    if not row:
-        raise HTTPException(status_code=404, detail="Ativo não encontrado.")
-    return row
-
-
 @router.post("", response_model=AtivoOut, status_code=status.HTTP_201_CREATED)
 def criar_ativo(payload: AtivoCreate):
     return repo.create(payload)

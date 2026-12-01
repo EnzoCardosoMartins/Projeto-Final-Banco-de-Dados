@@ -1,11 +1,9 @@
-import bcrypt
 from app.db import get_cursor
 from app.models.schemas import AnalistaCreate, AnalistaUpdate
 
 
 class AnalistaRepository:
-    def _hash_password(self, senha: str) -> str:
-        return bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    # a senha e transformada em hash pelo proprio MySQL com SHA2(..., 256)
 
     def list_all(self) -> list[dict]:
         sql = """
@@ -46,10 +44,9 @@ class AnalistaRepository:
             return cursor.fetchone()
 
     def create(self, payload: AnalistaCreate) -> dict:
-        senha_hash = self._hash_password(payload.senha)
         sql = """
             INSERT INTO Analista (id_equipe, nome, email, senha_hash, cargo, nivel)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, SHA2(%s, 256), %s, %s)
         """
         with get_cursor(commit=True) as (_, cursor):
             cursor.execute(
@@ -58,7 +55,7 @@ class AnalistaRepository:
                     payload.id_equipe,
                     payload.nome,
                     payload.email,
-                    senha_hash,
+                    payload.senha,
                     payload.cargo,
                     payload.nivel,
                 ),
@@ -68,17 +65,16 @@ class AnalistaRepository:
 
     def update(self, id_analista: int, payload: AnalistaUpdate) -> dict | None:
         if payload.senha:
-            senha_hash = self._hash_password(payload.senha)
             sql = """
                 UPDATE Analista
-                SET id_equipe = %s, nome = %s, email = %s, senha_hash = %s, cargo = %s, nivel = %s
+                SET id_equipe = %s, nome = %s, email = %s, senha_hash = SHA2(%s, 256), cargo = %s, nivel = %s
                 WHERE id_analista = %s
             """
             params = (
                 payload.id_equipe,
                 payload.nome,
                 payload.email,
-                senha_hash,
+                payload.senha,
                 payload.cargo,
                 payload.nivel,
                 id_analista,

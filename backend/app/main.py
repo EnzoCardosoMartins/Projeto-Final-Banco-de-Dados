@@ -54,6 +54,11 @@ async def mysql_exception_handler(_request: Request, exc: MySQLError):
         )
     if errno == 1644:
         return JSONResponse(status_code=400, content={"detail": exc.msg or "Regra de negócio violada."})
+    if errno == 3819:
+        return JSONResponse(
+            status_code=400,
+            content={"detail": f"Dado inválido: restrição do banco violada ({exc.msg})."},
+        )
 
     return JSONResponse(
         status_code=500,

@@ -66,11 +66,7 @@ def desvincular_ativo_incidente(id_incidente: int, id_ativo: int):
 
 @router.post("/{id_incidente}/encerrar", response_model=IncidenteDetalheOut)
 def encerrar_incidente(id_incidente: int, payload: EncerrarIncidenteRequest):
-    atual = repo.get_by_id(id_incidente)
-    if not atual:
-        raise HTTPException(status_code=404, detail="Incidente não encontrado.")
-    if atual["status"] == "Encerrado":
-        raise HTTPException(status_code=400, detail="Este incidente já está encerrado.")
+    # existencia e "ja encerrado" sao validados por sp_encerrar_incidente (SIGNAL)
     return repo.encerrar_via_procedure(
         id_incidente=id_incidente,
         id_analista=payload.id_analista,

@@ -1,6 +1,6 @@
 import os
 from contextlib import contextmanager
-from mysql.connector import pooling, Error
+from mysql.connector import pooling
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "127.0.0.1"),

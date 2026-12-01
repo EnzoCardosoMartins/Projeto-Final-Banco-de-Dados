@@ -22,16 +22,16 @@ INSERT INTO Equipe (nome, especialidade, nivel) VALUES
 
 -- analistas do SOC
 INSERT INTO Analista (id_equipe, nome, email, senha_hash, cargo, nivel) VALUES
-(1, 'Lucas Ferreira Mendes', 'lucas.mendes@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista de Monitoramento', 'Júnior'),
-(1, 'Mariana Costa Oliveira', 'mariana.oliveira@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista de Triagem', 'Júnior'),
-(1, 'Pedro Henrique Rocha', 'pedro.rocha@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista SIEM', 'Pleno'),
-(2, 'Camila Ribeiro Santos', 'camila.santos@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista de Resposta a Incidentes', 'Pleno'),
-(2, 'Rafael Almeida Duarte', 'rafael.duarte@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Engenheiro de Segurança de Rede', 'Sênior'),
-(2, 'Juliana Nogueira Lima', 'juliana.lima@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista de Contenção', 'Pleno'),
-(3, 'Thiago Barbosa Vieira', 'thiago.vieira@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Especialista em Cloud Security', 'Sênior'),
-(3, 'Beatriz Martins Azevedo', 'beatriz.azevedo@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Analista AppSec', 'Pleno'),
-(4, 'André Luiz Cavalcanti', 'andre.cavalcanti@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Especialista Forense CSIRT', 'Sênior'),
-(4, 'Fernanda Teixeira Campos', 'fernanda.campos@socbrasil.com.br', '$2b$12$KIXQ4m7p9q2L8vN1wR5tOeY6uH3jB8cD2fG4hJ7kL9mN0pQ1rS2tU', 'Líder de Resposta a Crises', 'Especialista');
+(1, 'Lucas Ferreira Mendes', 'lucas.mendes@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Monitoramento', 'Júnior'),
+(1, 'Mariana Costa Oliveira', 'mariana.oliveira@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Triagem', 'Júnior'),
+(1, 'Pedro Henrique Rocha', 'pedro.rocha@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista SIEM', 'Pleno'),
+(2, 'Camila Ribeiro Santos', 'camila.santos@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Resposta a Incidentes', 'Pleno'),
+(2, 'Rafael Almeida Duarte', 'rafael.duarte@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Engenheiro de Segurança de Rede', 'Sênior'),
+(2, 'Juliana Nogueira Lima', 'juliana.lima@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Contenção', 'Pleno'),
+(3, 'Thiago Barbosa Vieira', 'thiago.vieira@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Especialista em Cloud Security', 'Sênior'),
+(3, 'Beatriz Martins Azevedo', 'beatriz.azevedo@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista AppSec', 'Pleno'),
+(4, 'André Luiz Cavalcanti', 'andre.cavalcanti@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Especialista Forense CSIRT', 'Sênior'),
+(4, 'Fernanda Teixeira Campos', 'fernanda.campos@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Líder de Resposta a Crises', 'Especialista');
 
 -- ativos monitorados
 INSERT INTO Ativo (id_organizacao, nome, tipo, ip, criticidade, status) VALUES

@@ -19,14 +19,6 @@ def listar_alertas(status_filtro: str | None = Query(None, alias="status")):
     return repo.list_all(status=status_filtro)
 
 
-@router.get("/{id_alerta}", response_model=AlertaOut)
-def obter_alerta(id_alerta: int):
-    row = repo.get_by_id(id_alerta)
-    if not row:
-        raise HTTPException(status_code=404, detail="Alerta não encontrado.")
-    return row
-
-
 @router.post("", response_model=AlertaOut, status_code=status.HTTP_201_CREATED)
 def criar_alerta(payload: AlertaCreate):
     return repo.create(payload)
@@ -52,13 +44,8 @@ def excluir_alerta(id_alerta: int):
     status_code=status.HTTP_201_CREATED,
 )
 def promover_alerta(id_alerta: int, payload: PromoverAlertaRequest):
-    try:
-        id_incidente = repo.promover_para_incidente(id_alerta, payload)
-    except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
+    # validacoes e regras de negocio ficam em sp_promover_alerta (erros chegam via SIGNAL)
+    id_incidente = repo.promover_para_incidente(id_alerta, payload)
     detalhes = incidente_repo.get_detalhes(id_incidente)
     if not detalhes:
         raise HTTPException(status_code=500, detail="Erro ao carregar o incidente criado.")

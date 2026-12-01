@@ -1,3 +1,4 @@
+import json
 from app.db import get_connection, get_cursor
 from app.models.schemas import AlertaCreate, AlertaUpdate, PromoverAlertaRequest
 
@@ -106,92 +107,27 @@ class AlertaRepository:
             return cursor.rowcount > 0
 
     def promover_para_incidente(self, id_alerta: int, payload: PromoverAlertaRequest) -> int:
-        """
-        Transação multi-tabela:
-        1. Valida o alerta
-        2. Insere o Incidente (triggers de escalonamento e auditoria disparam automaticamente)
-        3. Vincula ativos em Incidente_Ativo
-        4. Atualiza Alerta.status = 'Convertido'
-        5. Registra Acao_Resposta inicial (e Equipe_Acao correspondente)
-        """
-        with get_connection(autocommit=False) as conn:
-            cursor = conn.cursor(dictionary=True)
+        # toda a transacao (validacao, incidente, ativos, alerta, acao inicial) roda em sp_promover_alerta
+        with get_connection(autocommit=True) as conn:
+            cursor = conn.cursor()
             try:
-                conn.start_transaction()
-
-                cursor.execute(
-                    "SELECT id_alerta, status FROM Alerta WHERE id_alerta = %s FOR UPDATE",
-                    (id_alerta,),
-                )
-                alerta = cursor.fetchone()
-                if not alerta:
-                    raise LookupError("Alerta não encontrado.")
-                if alerta["status"] in ("Convertido", "Resolvido"):
-                    raise ValueError(
-                        f"Não é possível promover um alerta com status '{alerta['status']}'."
-                    )
-
-                cursor.execute(
-                    """
-                    INSERT INTO Incidente (
-                        id_organizacao, id_alerta, id_equipe_responsavel,
-                        titulo, descricao, status, severidade
-                    )
-                    VALUES (%s, %s, %s, %s, %s, 'Aberto', %s)
-                    """,
-                    (
-                        payload.id_organizacao,
+                result = cursor.callproc(
+                    "sp_promover_alerta",
+                    [
                         id_alerta,
+                        payload.id_organizacao,
                         payload.id_equipe_responsavel,
                         payload.titulo,
                         payload.descricao,
                         payload.severidade,
-                    ),
-                )
-                id_incidente = cursor.lastrowid
-
-                if payload.id_ativos:
-                    unique_ativos = list(dict.fromkeys(payload.id_ativos))
-                    cursor.executemany(
-                        "INSERT INTO Incidente_Ativo (id_incidente, id_ativo) VALUES (%s, %s)",
-                        [(id_incidente, id_ativo) for id_ativo in unique_ativos],
-                    )
-
-                cursor.execute(
-                    "UPDATE Alerta SET status = 'Convertido' WHERE id_alerta = %s",
-                    (id_alerta,),
-                )
-
-                cursor.execute(
-                    """
-                    INSERT INTO Acao_Resposta (id_incidente, id_analista, tipo, descricao, resultado)
-                    VALUES (%s, %s, %s, %s, %s)
-                    """,
-                    (
-                        id_incidente,
+                        json.dumps(payload.id_ativos),
                         payload.id_analista,
                         payload.tipo_acao,
                         payload.descricao_acao,
                         payload.resultado_acao,
-                    ),
+                        0,
+                    ],
                 )
-                id_acao = cursor.lastrowid
-
-                cursor.execute(
-                    "SELECT id_equipe_responsavel FROM Incidente WHERE id_incidente = %s",
-                    (id_incidente,),
-                )
-                inc_row = cursor.fetchone()
-                if inc_row:
-                    cursor.execute(
-                        "INSERT IGNORE INTO Equipe_Acao (id_acao, id_equipe) VALUES (%s, %s)",
-                        (id_acao, inc_row["id_equipe_responsavel"]),
-                    )
-
-                conn.commit()
-                return id_incidente
-            except Exception:
-                conn.rollback()
-                raise
             finally:
                 cursor.close()
+        return result[-1]

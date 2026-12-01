@@ -1,0 +1,382 @@
+% Relatório do Projeto Final — Banco de Dados (CIC/UnB)
+% Compilar com pdflatex (ex.: Overleaf).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+% diagramas: pasta docs/diagrams do projeto (ou diagrams/ ao lado do .tex no Overleaf)
+\graphicspath{{../docs/diagrams/}{diagrams/}{./}}
+
+% Paleta UnB
+\definecolor{unbazul}{HTML}{003366}
+\definecolor{unbverde}{HTML}{006633}
+\definecolor{fundoazul}{HTML}{E6EAF0}
+\definecolor{fundoverde}{HTML}{E6F0E9}
+
+% Logo UnB (TikZ)
+\newcommand{\logounb}[1][1]{%
+  \begin{tikzpicture}[scale=#1]
+    \fill[unbverde] (0,0) rectangle (2,1.3);
+    \fill[unbazul] (0,1.3) -- (0,1.05) .. controls (0.55,0.6) and (0.75,0.55) .. (1,0.55)
+                  .. controls (1.25,0.55) and (1.45,0.6) .. (2,1.05) -- (2,1.3) -- cycle;
+    \draw[white,line width=#1*2.2pt] (0,1.05) .. controls (0.55,0.6) and (0.75,0.55) .. (1,0.55)
+                  .. controls (1.25,0.55) and (1.45,0.6) .. (2,1.05);
+    \draw[white,line width=#1*2.2pt] (1,0) -- (1,1.3);
+  \end{tikzpicture}%
+}
+
+% Blocos no estilo UnBeamer
+\newtcolorbox{blocoazul}[1]{enhanced,colback=fundoazul,colframe=unbazul,
+  coltitle=white,fonttitle=\bfseries,title={#1},arc=2mm,boxrule=0pt,
+  left=6pt,right=6pt,before skip=8pt,after skip=10pt}
+\newtcolorbox{blocoverde}[1]{enhanced,colback=fundoverde,colframe=unbverde,
+  coltitle=white,fonttitle=\bfseries,title={#1},arc=2mm,boxrule=0pt,
+  left=6pt,right=6pt,before skip=8pt,after skip=10pt}
+
+\setlist[itemize]{label={\color{unbazul}\textbf{-}},leftmargin=1.4em,itemsep=2pt}
+\setlist[enumerate]{label={\color{unbazul}\arabic*.},leftmargin=1.6em,itemsep=2pt}
+\titleformat{\section}{\color{unbazul}\Large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\color{unbazul}\large}{\thesubsection}{0.6em}{}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% Bloco de código SQL
+\newtcolorbox{codigo}{enhanced,colback=fundoazul!50,colframe=unbazul,
+  boxrule=0pt,leftrule=2pt,arc=0pt,left=6pt,right=4pt,top=2pt,bottom=2pt,
+  fontupper=\ttfamily\small,before skip=6pt,after skip=8pt}
+\captionsetup{font=small,labelfont={bf,color=unbazul}}
+
+% Rodapé
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\raisebox{-1pt}{\logounb[0.16]}\ \textcolor{unbazul}{\small CIC/UnB}}
+\fancyfoot[R]{\textcolor{unbazul}{\small\thepage}}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Capa
+% ---------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\color{unbazul}\fontsize{28}{34}\selectfont Sistema de Gestão de\\[4pt] Incidentes de Segurança — SOC\par}
+  \vspace{0.8cm}
+  {\color{unbazul}\Large Relatório do Banco de Dados\par}
+  \vspace{1.6cm}
+  {\large Enzo Cardoso Martins — 242010033\par}
+  \vspace{4pt}
+  {\large Caio Dias Fleury — 242009909\par}
+  \vspace{1.2cm}
+  Disciplina: Banco de Dados\\
+  Departamento de Ciência da Computação — UnB\par
+  \vspace{1cm}
+  {\large Projeto Final — 2026.2\par}
+  \vspace{1.6cm}
+  \logounb[1.9]
+\end{titlepage}
+
+% ===============================================================
+\section{Introdução}
+
+O projeto é um sistema para um \emph{Security Operations Center} (SOC):
+registra os acessos das organizações clientes, os alertas de segurança e
+acompanha a resposta aos incidentes. O núcleo é um banco \textbf{MySQL 8.0},
+que roda em Docker e é criado automaticamente por três scripts:
+
+\begin{itemize}
+  \item \texttt{01\_schema.sql} — as 14 tabelas e suas restrições;
+  \item \texttt{02\_routines.sql} — uma \emph{view}, seis \emph{triggers} e
+        duas \emph{stored procedures};
+  \item \texttt{03\_seed.sql} — dados de exemplo.
+\end{itemize}
+
+A proposta do projeto é que \textbf{as regras de negócio fiquem no banco}.
+O \emph{backend} (Python/FastAPI) é uma camada fina: executa SQL escrito à
+mão e parametrizado (sem ORM) ou chama as \emph{procedures}, e repassa à
+tela as mensagens de erro geradas pelo próprio MySQL. O \emph{frontend}
+(React) só conversa com a API.
+
+% ===============================================================
+\section{Modelo Entidade-Relacionamento}
+
+O modelo tem \textbf{11 entidades}: Organização, Acesso, Alerta, Incidente,
+Ativo, Vulnerabilidade, Evidência, Ação de Resposta, Equipe, Analista e
+Histórico do Incidente. O \textbf{Incidente} é a entidade central: pertence
+a uma organização, pode ter origem em um alerta, é tratado por uma equipe e
+reúne evidências, ações de resposta e histórico.
+
+Três relacionamentos são \textbf{N:M}: Ativo–Vulnerabilidade
+(\emph{apresenta}, com data de detecção e status de correção),
+Incidente–Ativo (\emph{afeta}) e Ação–Equipe (\emph{colabora\_em}).
+Os demais são 1:N.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{der_conceitual.png}
+  \caption{Diagrama Entidade-Relacionamento conceitual (notação Peter Chen).}
+  \label{fig:der}
+\end{figure}
+
+% ===============================================================
+\section{Modelo Relacional}
+
+O MER gera \textbf{14 tabelas}: as 11 entidades e 3 tabelas associativas
+para os relacionamentos N:M (Figura~\ref{fig:relacional}).
+
+\begin{blocoazul}{Como a integridade é garantida}
+\begin{itemize}
+  \item \textbf{Chaves:} toda tabela tem chave primária; as associativas usam
+        chave composta, o que impede vínculos repetidos.
+  \item \textbf{Valores únicos:} CNPJ da organização, e-mail do analista e
+        código CVE da vulnerabilidade.
+  \item \textbf{Valores permitidos (\texttt{ENUM}):} severidade, status do
+        incidente, nível da equipe, etc.
+  \item \textbf{Validações (\texttt{CHECK}):} 12 restrições recusam dados
+        inválidos, como CVSS fora de 0 a 10, CNPJ curto, e-mail sem
+        ``@'', título com menos de 3 letras, data de encerramento anterior à
+        abertura e incidente ``Encerrado'' sem data de encerramento.
+  \item \textbf{Exclusões:} cadastros principais (organização, equipe,
+        analista) não podem ser apagados se estiverem em uso; evidências,
+        ações e histórico são apagados junto com o incidente.
+\end{itemize}
+\end{blocoazul}
+
+Essas regras valem para qualquer programa que acesse o banco, e não só para
+o sistema: um \texttt{INSERT} manual com CVSS igual a 11, por exemplo, é
+recusado pelo MySQL com o erro \texttt{Check constraint
+'chk\_vulnerabilidade\_cvss' is violated}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{modelo_relacional.png}
+  \caption{Modelo relacional lógico (14 tabelas). Setas: chave estrangeira $\rightarrow$ chave primária.}
+  \label{fig:relacional}
+\end{figure}
+
+% ===============================================================
+\section{Regras Automáticas no Banco}
+
+O comportamento do sistema é definido no arquivo \texttt{02\_routines.sql}
+por três tipos de objeto: uma \emph{view}, \emph{triggers} e
+\emph{stored procedures}.
+
+\subsection{Conceitos}
+
+\begin{blocoazul}{Trigger (gatilho)}
+Código que o banco executa \textbf{sozinho} quando uma linha é inserida,
+alterada ou excluída em uma tabela. Ninguém o chama: ele dispara junto com o
+comando.
+\begin{itemize}
+  \item \textbf{\texttt{BEFORE}:} roda \emph{antes} de gravar a linha e pode
+        modificá-la. A nova linha é acessada como \texttt{NEW}.
+  \item \textbf{\texttt{AFTER}:} roda \emph{depois} de gravar. A linha já
+        existe (inclusive o \texttt{id} gerado), então é usado para registrar
+        consequências em outras tabelas, como o histórico.
+  \item Em um \texttt{UPDATE}, \texttt{OLD} é a linha antes da alteração e
+        \texttt{NEW} é a linha depois dela.
+\end{itemize}
+\end{blocoazul}
+
+\begin{blocoverde}{Stored procedure (procedimento armazenado)}
+Rotina guardada no banco e chamada explicitamente com
+\texttt{CALL nome(parâmetros)}. É usada para operações com vários passos que
+precisam acontecer juntas. As duas \emph{procedures} do projeto seguem o
+mesmo padrão:
+\begin{itemize}
+  \item \textbf{Transação:} \texttt{START TRANSACTION} \ldots{}
+        \texttt{COMMIT} — ou todos os passos são gravados, ou nenhum.
+  \item \textbf{Tratamento de erro:} um \texttt{EXIT HANDLER} captura
+        qualquer falha, desfaz tudo com \texttt{ROLLBACK} e repassa o erro
+        com \texttt{RESIGNAL}.
+  \item \textbf{Regras de negócio:} \texttt{SIGNAL SQLSTATE '45000'} recusa a
+        operação com uma mensagem em português, que chega até a tela do
+        sistema.
+\end{itemize}
+\end{blocoverde}
+
+\begin{codigo}
+\begin{verbatim}
+DECLARE EXIT HANDLER FOR SQLEXCEPTION
+BEGIN
+    ROLLBACK;   -- desfaz tudo o que foi feito
+    RESIGNAL;   -- devolve o erro para quem chamou
+END;
+START TRANSACTION;
+    ...         -- validacoes (SIGNAL) e comandos
+COMMIT;
+\end{verbatim}
+\end{codigo}
+
+\subsection{View}
+
+A \emph{view} \texttt{vw\_incidentes\_criticos\_abertos} é uma consulta
+salva: lista os incidentes de severidade Alta ou Crítica que ainda não foram
+encerrados, já com o nome da organização, a equipe responsável e o total de
+ativos e evidências de cada um. O painel principal do sistema lê dessa
+\emph{view}. Como há duas junções independentes (ativos e evidências), a
+contagem usa \texttt{COUNT(DISTINCT ...)} para não contar linhas repetidas.
+
+\subsection{Triggers}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+\textcolor{unbazul}{\textbf{Trigger}} & \textcolor{unbazul}{\textbf{Quando}} & \textcolor{unbazul}{\textbf{O que faz}} \\
+\midrule
+\texttt{trg\_escalar\_incidente\_critico\_bi}   & \texttt{BEFORE INSERT} Incidente & Se a severidade é Crítica, muda o status para \emph{Escalado} e troca a equipe para a N3 \\
+\texttt{trg\_auditar\_incidente\_ai}            & \texttt{AFTER INSERT} Incidente  & Registra a abertura no histórico \\
+\texttt{trg\_data\_encerramento\_incidente\_bu} & \texttt{BEFORE UPDATE} Incidente & Preenche a data de encerramento ao encerrar e a apaga ao reabrir \\
+\texttt{trg\_auditar\_status\_incidente\_au}    & \texttt{AFTER UPDATE} Incidente  & Registra no histórico toda mudança de status (de \texttt{OLD} para \texttt{NEW}) \\
+\texttt{trg\_hash\_evidencia\_bi} / \texttt{\_bu} & \texttt{BEFORE INSERT/UPDATE} Evidência & Calcula o \emph{hash} SHA-256 do arquivo \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Escalonamento automático.} Todo incidente Crítico precisa ser tratado
+pelos especialistas (N3). Como o \emph{trigger} é \texttt{BEFORE}, ele corrige
+a própria linha antes de ela ser gravada, independentemente da equipe que o
+usuário escolheu:
+
+\begin{codigo}
+\begin{verbatim}
+IF NEW.severidade = 'Crítica' THEN
+    SELECT id_equipe INTO v_id_equipe_n3
+    FROM Equipe WHERE nivel = 'N3 - CSIRT/Especialista' LIMIT 1;
+    SET NEW.status = 'Escalado';
+    SET NEW.id_equipe_responsavel = v_id_equipe_n3;
+END IF;
+\end{verbatim}
+\end{codigo}
+
+\textbf{Auditoria.} Os dois \emph{triggers} \texttt{AFTER} alimentam a tabela
+\texttt{Historico\_Incidente}: um registra a abertura e o outro registra cada
+mudança de status, comparando \texttt{OLD.status} com \texttt{NEW.status}. Assim,
+a linha do tempo de um incidente é montada pelo banco, e não depende de a
+aplicação lembrar de gravá-la.
+
+\textbf{Data de encerramento.} Um incidente pode ser encerrado pela
+\emph{procedure} ou editando o status no formulário. Nos dois casos o
+\emph{trigger} \texttt{BEFORE UPDATE} preenche \texttt{data\_encerramento} com a
+hora atual; se o incidente for reaberto, a data é apagada. Uma restrição
+\texttt{CHECK} garante que nunca exista incidente Encerrado sem data.
+
+\textbf{Integridade das evidências.} Os arquivos (imagens, PDFs) ficam dentro
+do banco, em uma coluna \texttt{LONGBLOB}. O \emph{hash} é calculado pelo
+próprio MySQL com \texttt{SHA2(NEW.arquivo\_binario, 256)}, de modo que não é
+possível gravar uma evidência com \emph{hash} errado. Para comprovar que uma
+evidência não foi alterada, basta comparar o \emph{hash} guardado com o
+recalculado.
+
+\subsection{Procedures}
+
+\textbf{\texttt{sp\_promover\_alerta}} — transforma um alerta em incidente.
+É chamada pela tela de Alertas e executa, em uma única transação:
+\begin{enumerate}
+  \item trava a linha do alerta com \texttt{SELECT ... FOR UPDATE}, impedindo
+        que duas pessoas promovam o mesmo alerta ao mesmo tempo;
+  \item recusa com \texttt{SIGNAL} se o alerta não existe ou já está
+        \emph{Convertido} ou \emph{Resolvido};
+  \item insere o incidente (os \emph{triggers} de escalonamento e auditoria
+        disparam aqui);
+  \item vincula os ativos afetados, recebidos como uma lista JSON lida com
+        \texttt{JSON\_TABLE} e \texttt{SELECT DISTINCT} para ignorar repetições;
+  \item muda o status do alerta para \emph{Convertido};
+  \item cria a ação de resposta inicial e a vincula à equipe responsável
+        final (já considerando um possível escalonamento para a N3);
+  \item devolve o \texttt{id} do novo incidente por um parâmetro \texttt{OUT}.
+\end{enumerate}
+
+\textbf{\texttt{sp\_encerrar\_incidente}} — encerramento formal, com lições
+aprendidas. Também em uma única transação:
+\begin{enumerate}
+  \item trava o incidente (\texttt{FOR UPDATE}) e recusa com \texttt{SIGNAL}
+        se ele não existe ou já está encerrado;
+  \item muda o status para \emph{Encerrado} e grava as lições aprendidas
+        (o \emph{trigger} preenche a data de encerramento);
+  \item marca o alerta de origem, se houver, como \emph{Resolvido};
+  \item registra o ``Encerramento Formal'' no histórico, com o analista
+        responsável.
+\end{enumerate}
+
+\subsection{Como as rotinas se encadeiam}
+
+Um caso completo mostra as peças trabalhando juntas. Ao promover um alerta
+com severidade Crítica e, depois, encerrar o incidente:
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+\textcolor{unbazul}{\textbf{Passo}} & \textcolor{unbazul}{\textbf{Quem age e o que acontece}} \\
+\midrule
+\texttt{CALL sp\_promover\_alerta} & Valida e trava o alerta; insere o incidente \\
+\quad $\hookrightarrow$ \texttt{BEFORE INSERT} & Status vira \emph{Escalado}; equipe vira a N3 \\
+\quad $\hookrightarrow$ \texttt{AFTER INSERT}  & Histórico: ``Abertura com Escalonamento Automático'' \\
+\quad (procedure)                    & Vincula ativos; alerta vira \emph{Convertido}; cria a ação inicial \\
+\midrule
+\texttt{CALL sp\_encerrar\_incidente} & Valida e trava o incidente; altera o status \\
+\quad $\hookrightarrow$ \texttt{BEFORE UPDATE} & Preenche a data de encerramento \\
+\quad $\hookrightarrow$ \texttt{AFTER UPDATE}  & Histórico: ``Mudança de Status'' (Escalado $\rightarrow$ Encerrado) \\
+\quad (procedure)                    & Alerta vira \emph{Resolvido}; histórico: ``Encerramento Formal'' \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+O \emph{backend} só faz as duas chamadas \texttt{CALL}; todo o resto é feito
+pelo banco. Se qualquer passo falhar, a transação inteira é desfeita.
+
+\textbf{Senha do analista.} A senha também é transformada em \emph{hash} pelo
+banco, com \texttt{SHA2(senha, 256)}, e nunca é gravada em texto puro. O
+sistema não tem tela de \emph{login}; o campo deixa o modelo preparado para
+autenticação.
+
+% ===============================================================
+\section{Validação}
+
+O banco foi criado do zero a partir dos três scripts, e cada regra foi
+testada diretamente no MySQL e pela API:
+\begin{itemize}
+  \item os 3 incidentes Críticos da carga foram escalados para a equipe N3
+        pelo \emph{trigger};
+  \item o histórico da carga foi preenchido inteiramente pelo banco: 10
+        aberturas e 2 mudanças de status (\emph{triggers}) e 2 encerramentos
+        formais (\emph{procedure}), totalizando 14 registros;
+  \item o \emph{hash} das 12 evidências confere com o conteúdo armazenado;
+  \item promover um alerta já convertido e encerrar um incidente já
+        encerrado foram recusados com as mensagens definidas nos
+        \texttt{SIGNAL};
+  \item uma lista de ativos com repetição (\texttt{[1, 1, 2]}) gerou apenas
+        dois vínculos;
+  \item inserções com CVSS 11, título curto e CNPJ curto foram recusadas
+        pelas restrições \texttt{CHECK}.
+\end{itemize}
+
+% ===============================================================
+\section{Declaração de Uso de IA}
+
+\begin{blocoazul}{Ferramentas e Escopo}
+Utilização do \textbf{Claude} (Anthropic), via Claude Code, como apoio na
+estruturação e formatação deste relatório em \LaTeX{}. Conteúdo revisado,
+validado e dominado pelos alunos.
+\end{blocoazul}
+
+\end{document}

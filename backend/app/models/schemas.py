@@ -153,10 +153,6 @@ class AcessoBase(BaseModel):
     resultado: ResultadoAcesso
 
 
-class AcessoCreate(AcessoBase):
-    pass
-
-
 class AcessoOut(AcessoBase):
     id_acesso: int
     nome_organizacao: Optional[str] = None
@@ -274,14 +270,6 @@ class AcaoRespostaBase(BaseModel):
 
 class AcaoRespostaCreate(AcaoRespostaBase):
     pass
-
-
-class AcaoRespostaUpdate(BaseModel):
-    id_analista: int
-    tipo: Optional[str] = Field(None, max_length=100)
-    descricao: Optional[str] = None
-    resultado: Optional[str] = Field(None, max_length=150)
-    equipes_ids: list[int] = Field(default_factory=list)
 
 
 class AcaoRespostaOut(BaseModel):

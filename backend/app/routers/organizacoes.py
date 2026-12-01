@@ -11,14 +11,6 @@ def listar_organizacoes():
     return repo.list_all()
 
 
-@router.get("/{id_organizacao}", response_model=OrganizacaoOut)
-def obter_organizacao(id_organizacao: int):
-    row = repo.get_by_id(id_organizacao)
-    if not row:
-        raise HTTPException(status_code=404, detail="Organização não encontrada.")
-    return row
-
-
 @router.post("", response_model=OrganizacaoOut, status_code=status.HTTP_201_CREATED)
 def criar_organizacao(payload: OrganizacaoCreate):
     return repo.create(payload)

@@ -4,14 +4,18 @@ CREATE TABLE Organizacao (
     id_organizacao INT AUTO_INCREMENT PRIMARY KEY,
     cnpj VARCHAR(18) NOT NULL UNIQUE,
     nome VARCHAR(150) NOT NULL,
-    email VARCHAR(150)
+    email VARCHAR(150),
+    CONSTRAINT chk_organizacao_cnpj CHECK (CHAR_LENGTH(cnpj) >= 14),
+    CONSTRAINT chk_organizacao_nome CHECK (CHAR_LENGTH(nome) >= 2),
+    CONSTRAINT chk_organizacao_email CHECK (email IS NULL OR email LIKE '%_@_%')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE Equipe (
     id_equipe INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(120) NOT NULL,
     especialidade VARCHAR(120),
-    nivel ENUM('N1 - Triagem', 'N2 - Resposta', 'N3 - CSIRT/Especialista') NOT NULL
+    nivel ENUM('N1 - Triagem', 'N2 - Resposta', 'N3 - CSIRT/Especialista') NOT NULL,
+    CONSTRAINT chk_equipe_nome CHECK (CHAR_LENGTH(nome) >= 2)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE Analista (
@@ -22,6 +26,8 @@ CREATE TABLE Analista (
     senha_hash VARCHAR(255) NOT NULL,
     cargo VARCHAR(100),
     nivel VARCHAR(50),
+    CONSTRAINT chk_analista_nome CHECK (CHAR_LENGTH(nome) >= 2),
+    CONSTRAINT chk_analista_email CHECK (email LIKE '%_@_%'),
     CONSTRAINT fk_analista_equipe FOREIGN KEY (id_equipe)
         REFERENCES Equipe(id_equipe) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -34,6 +40,7 @@ CREATE TABLE Ativo (
     ip VARCHAR(45),
     criticidade ENUM('Baixa', 'Média', 'Alta', 'Crítica') NOT NULL,
     status ENUM('Ativo', 'Isolado', 'Em Manutenção', 'Desativado') NOT NULL DEFAULT 'Ativo',
+    CONSTRAINT chk_ativo_nome CHECK (CHAR_LENGTH(nome) >= 2),
     CONSTRAINT fk_ativo_organizacao FOREIGN KEY (id_organizacao)
         REFERENCES Organizacao(id_organizacao) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -44,7 +51,9 @@ CREATE TABLE Vulnerabilidade (
     descricao TEXT,
     severidade ENUM('Baixa', 'Média', 'Alta', 'Crítica') NOT NULL,
     cvss DECIMAL(3,1),
-    data_publicacao DATE
+    data_publicacao DATE,
+    CONSTRAINT chk_vulnerabilidade_cve CHECK (CHAR_LENGTH(codigo_cve) >= 5),
+    CONSTRAINT chk_vulnerabilidade_cvss CHECK (cvss IS NULL OR cvss BETWEEN 0 AND 10)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE Acesso (
@@ -84,6 +93,9 @@ CREATE TABLE Incidente (
     data_abertura DATETIME DEFAULT CURRENT_TIMESTAMP,
     data_encerramento DATETIME NULL,
     licoes_aprendidas TEXT NULL,
+    CONSTRAINT chk_incidente_titulo CHECK (CHAR_LENGTH(titulo) >= 3),
+    CONSTRAINT chk_incidente_datas CHECK (data_encerramento IS NULL OR data_encerramento >= data_abertura),
+    CONSTRAINT chk_incidente_encerrado CHECK (status <> 'Encerrado' OR data_encerramento IS NOT NULL),
     CONSTRAINT fk_incidente_organizacao FOREIGN KEY (id_organizacao)
         REFERENCES Organizacao(id_organizacao) ON DELETE RESTRICT,
     CONSTRAINT fk_incidente_alerta FOREIGN KEY (id_alerta)
