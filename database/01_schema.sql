@@ -1,5 +1,6 @@
 SET NAMES utf8mb4;
 
+-- Tabela Organizacao
 CREATE TABLE Organizacao (
     id_organizacao INT AUTO_INCREMENT PRIMARY KEY,
     cnpj VARCHAR(18) NOT NULL UNIQUE,
@@ -10,6 +11,7 @@ CREATE TABLE Organizacao (
     CONSTRAINT chk_organizacao_email CHECK (email IS NULL OR email LIKE '%_@_%')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Equipe
 CREATE TABLE Equipe (
     id_equipe INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(120) NOT NULL,
@@ -18,6 +20,7 @@ CREATE TABLE Equipe (
     CONSTRAINT chk_equipe_nome CHECK (CHAR_LENGTH(nome) >= 2)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Analista
 CREATE TABLE Analista (
     id_analista INT AUTO_INCREMENT PRIMARY KEY,
     id_equipe INT NOT NULL,
@@ -32,6 +35,7 @@ CREATE TABLE Analista (
         REFERENCES Equipe(id_equipe) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Ativo
 CREATE TABLE Ativo (
     id_ativo INT AUTO_INCREMENT PRIMARY KEY,
     id_organizacao INT NOT NULL,
@@ -45,6 +49,7 @@ CREATE TABLE Ativo (
         REFERENCES Organizacao(id_organizacao) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Vulnerabilidade
 CREATE TABLE Vulnerabilidade (
     id_vulnerabilidade INT AUTO_INCREMENT PRIMARY KEY,
     codigo_cve VARCHAR(30) NOT NULL UNIQUE,
@@ -56,6 +61,7 @@ CREATE TABLE Vulnerabilidade (
     CONSTRAINT chk_vulnerabilidade_cvss CHECK (cvss IS NULL OR cvss BETWEEN 0 AND 10)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Acesso
 CREATE TABLE Acesso (
     id_acesso INT AUTO_INCREMENT PRIMARY KEY,
     id_organizacao INT NOT NULL,
@@ -69,6 +75,7 @@ CREATE TABLE Acesso (
         REFERENCES Organizacao(id_organizacao) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Alerta
 CREATE TABLE Alerta (
     id_alerta INT AUTO_INCREMENT PRIMARY KEY,
     id_acesso INT NULL,
@@ -81,6 +88,7 @@ CREATE TABLE Alerta (
         REFERENCES Acesso(id_acesso) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Incidente
 CREATE TABLE Incidente (
     id_incidente INT AUTO_INCREMENT PRIMARY KEY,
     id_organizacao INT NOT NULL,
@@ -104,6 +112,7 @@ CREATE TABLE Incidente (
         REFERENCES Equipe(id_equipe) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Evidencia
 CREATE TABLE Evidencia (
     id_evidencia INT AUTO_INCREMENT PRIMARY KEY,
     id_incidente INT NOT NULL,
@@ -120,6 +129,7 @@ CREATE TABLE Evidencia (
         REFERENCES Analista(id_analista) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Acao_Resposta
 CREATE TABLE Acao_Resposta (
     id_acao INT AUTO_INCREMENT PRIMARY KEY,
     id_incidente INT NOT NULL,
@@ -134,6 +144,7 @@ CREATE TABLE Acao_Resposta (
         REFERENCES Analista(id_analista) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Historico_Incidente
 CREATE TABLE Historico_Incidente (
     id_historico INT AUTO_INCREMENT PRIMARY KEY,
     id_incidente INT NOT NULL,
@@ -147,8 +158,9 @@ CREATE TABLE Historico_Incidente (
         REFERENCES Analista(id_analista) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- tabelas associativas
+-- Tabelas associativas (relacionamentos N:M)
 
+-- Tabela Ativo_Vulnerabilidade
 CREATE TABLE Ativo_Vulnerabilidade (
     id_ativo INT NOT NULL,
     id_vulnerabilidade INT NOT NULL,
@@ -161,6 +173,7 @@ CREATE TABLE Ativo_Vulnerabilidade (
         REFERENCES Vulnerabilidade(id_vulnerabilidade) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Incidente_Ativo
 CREATE TABLE Incidente_Ativo (
     id_incidente INT NOT NULL,
     id_ativo INT NOT NULL,
@@ -171,6 +184,7 @@ CREATE TABLE Incidente_Ativo (
         REFERENCES Ativo(id_ativo) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Tabela Equipe_Acao
 CREATE TABLE Equipe_Acao (
     id_acao INT NOT NULL,
     id_equipe INT NOT NULL,

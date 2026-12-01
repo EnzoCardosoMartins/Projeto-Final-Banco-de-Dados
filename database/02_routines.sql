@@ -1,6 +1,6 @@
 SET NAMES utf8mb4;
 
--- view de incidentes criticos e altos em aberto
+-- View: tabela Incidente (críticos e altos em aberto)
 CREATE OR REPLACE VIEW vw_incidentes_criticos_abertos AS
 SELECT
     i.id_incidente,
@@ -38,20 +38,17 @@ GROUP BY
     e.nome,
     e.nivel;
 
--- ============================================================
--- VIEWS DE CONSULTA: toda leitura feita pelo backend passa por elas.
--- O backend so aplica filtro (WHERE) e ordenacao (ORDER BY).
--- ============================================================
-
+-- View: tabela Organizacao
 CREATE OR REPLACE VIEW vw_organizacoes AS
 SELECT id_organizacao, cnpj, nome, email
 FROM Organizacao;
 
+-- View: tabela Equipe
 CREATE OR REPLACE VIEW vw_equipes AS
 SELECT id_equipe, nome, especialidade, nivel
 FROM Equipe;
 
--- analistas com a equipe; a coluna senha_hash fica de fora da view
+-- View: tabela Analista
 CREATE OR REPLACE VIEW vw_analistas AS
 SELECT
     a.id_analista,
@@ -65,11 +62,12 @@ SELECT
 FROM Analista a
 INNER JOIN Equipe e ON e.id_equipe = a.id_equipe;
 
+-- View: tabela Vulnerabilidade
 CREATE OR REPLACE VIEW vw_vulnerabilidades AS
 SELECT id_vulnerabilidade, codigo_cve, descricao, severidade, cvss, data_publicacao
 FROM Vulnerabilidade;
 
--- ativos com a organizacao e o total de vulnerabilidades associadas
+-- View: tabela Ativo
 CREATE OR REPLACE VIEW vw_ativos AS
 SELECT
     a.id_ativo,
@@ -86,7 +84,7 @@ INNER JOIN Organizacao o ON o.id_organizacao = a.id_organizacao
 LEFT JOIN Ativo_Vulnerabilidade av ON av.id_ativo = a.id_ativo
 GROUP BY a.id_ativo, a.id_organizacao, a.nome, a.tipo, a.ip, a.criticidade, a.status, o.nome;
 
--- relacao N:M ativo x vulnerabilidade com os dados da CVE
+-- View: tabela Ativo_Vulnerabilidade
 CREATE OR REPLACE VIEW vw_ativo_vulnerabilidades AS
 SELECT
     av.id_ativo,
@@ -100,6 +98,7 @@ SELECT
 FROM Ativo_Vulnerabilidade av
 INNER JOIN Vulnerabilidade v ON v.id_vulnerabilidade = av.id_vulnerabilidade;
 
+-- View: tabela Acesso
 CREATE OR REPLACE VIEW vw_acessos AS
 SELECT
     ac.id_acesso,
@@ -114,7 +113,7 @@ SELECT
 FROM Acesso ac
 INNER JOIN Organizacao o ON o.id_organizacao = ac.id_organizacao;
 
--- alertas com o acesso de origem e a organizacao sugerida para o incidente
+-- View: tabela Alerta
 CREATE OR REPLACE VIEW vw_alertas AS
 SELECT
     al.id_alerta,
@@ -133,7 +132,7 @@ FROM Alerta al
 LEFT JOIN Acesso ac ON ac.id_acesso = al.id_acesso
 LEFT JOIN Organizacao o ON o.id_organizacao = ac.id_organizacao;
 
--- incidentes com organizacao, equipe e totais de ativos e evidencias
+-- View: tabela Incidente
 CREATE OR REPLACE VIEW vw_incidentes AS
 SELECT
     i.id_incidente,
@@ -162,7 +161,7 @@ GROUP BY
     i.titulo, i.descricao, i.status, i.severidade, i.data_abertura,
     i.data_encerramento, i.licoes_aprendidas, o.nome, e.nome, e.nivel;
 
--- ativos afetados por cada incidente (relacao N:M)
+-- View: tabela Incidente_Ativo
 CREATE OR REPLACE VIEW vw_incidente_ativos AS
 SELECT
     ia.id_incidente,
@@ -178,7 +177,7 @@ FROM Incidente_Ativo ia
 INNER JOIN Ativo a ON a.id_ativo = ia.id_ativo
 INNER JOIN Organizacao o ON o.id_organizacao = a.id_organizacao;
 
--- acoes de resposta com o analista e as equipes envolvidas (N:M agregada em texto)
+-- View: tabela Acao_Resposta
 CREATE OR REPLACE VIEW vw_acoes_resposta AS
 SELECT
     ar.id_acao,
@@ -199,7 +198,7 @@ GROUP BY
     ar.id_acao, ar.id_incidente, ar.id_analista, ar.tipo,
     ar.descricao, ar.data_hora, ar.resultado, an.nome;
 
--- evidencias com tamanho calculado, analista e incidente
+-- View: tabela Evidencia
 CREATE OR REPLACE VIEW vw_evidencias AS
 SELECT
     ev.id_evidencia,
@@ -218,7 +217,7 @@ FROM Evidencia ev
 INNER JOIN Analista an ON an.id_analista = ev.id_analista
 INNER JOIN Incidente i ON i.id_incidente = ev.id_incidente;
 
--- trilha de auditoria (preenchida pelos triggers e procedures)
+-- View: tabela Historico_Incidente
 CREATE OR REPLACE VIEW vw_historico_incidentes AS
 SELECT
     h.id_historico,
@@ -231,7 +230,7 @@ SELECT
 FROM Historico_Incidente h
 LEFT JOIN Analista an ON an.id_analista = h.id_analista;
 
--- indicadores do painel em uma unica linha
+-- View: painel (indicadores)
 CREATE OR REPLACE VIEW vw_dashboard_kpis AS
 SELECT
     (SELECT COUNT(*) FROM Incidente WHERE status <> 'Encerrado') AS incidentes_abertos,
@@ -244,7 +243,7 @@ SELECT
 
 DELIMITER //
 
--- escalonamento automatico de incidentes criticos para equipe N3
+-- Trigger: escalonamento de incidente crítico
 CREATE TRIGGER trg_escalar_incidente_critico_bi
 BEFORE INSERT ON Incidente
 FOR EACH ROW
@@ -264,13 +263,12 @@ BEGIN
         END IF;
     END IF;
 
-    -- incidente ja cadastrado como encerrado recebe a data de encerramento
     IF NEW.status = 'Encerrado' AND NEW.data_encerramento IS NULL THEN
         SET NEW.data_encerramento = NOW();
     END IF;
 END //
 
--- auditoria automatica na abertura de incidente
+-- Trigger: auditoria da abertura do incidente
 CREATE TRIGGER trg_auditar_incidente_ai
 AFTER INSERT ON Incidente
 FOR EACH ROW
@@ -294,7 +292,7 @@ BEGIN
     END IF;
 END //
 
--- data de encerramento controlada pelo banco em qualquer alteracao de status
+-- Trigger: data de encerramento do incidente
 CREATE TRIGGER trg_data_encerramento_incidente_bu
 BEFORE UPDATE ON Incidente
 FOR EACH ROW
@@ -302,12 +300,11 @@ BEGIN
     IF NEW.status = 'Encerrado' AND OLD.status <> 'Encerrado' THEN
         SET NEW.data_encerramento = NOW();
     ELSEIF NEW.status <> 'Encerrado' THEN
-        -- incidente reaberto perde a data de encerramento
         SET NEW.data_encerramento = NULL;
     END IF;
 END //
 
--- auditoria automatica de toda mudanca de status
+-- Trigger: auditoria da mudança de status
 CREATE TRIGGER trg_auditar_status_incidente_au
 AFTER UPDATE ON Incidente
 FOR EACH ROW
@@ -323,7 +320,7 @@ BEGIN
     END IF;
 END //
 
--- hash SHA-256 da evidencia calculado pelo proprio banco
+-- Trigger: hash SHA-256 da evidência
 CREATE TRIGGER trg_hash_evidencia_bi
 BEFORE INSERT ON Evidencia
 FOR EACH ROW
@@ -331,6 +328,7 @@ BEGIN
     SET NEW.hash_arquivo = SHA2(NEW.arquivo_binario, 256);
 END //
 
+-- Trigger: hash SHA-256 da evidência (alteração)
 CREATE TRIGGER trg_hash_evidencia_bu
 BEFORE UPDATE ON Evidencia
 FOR EACH ROW
@@ -338,7 +336,7 @@ BEGIN
     SET NEW.hash_arquivo = SHA2(NEW.arquivo_binario, 256);
 END //
 
--- procedure de encerramento formal de incidente
+-- Procedimento: transação de encerramento do incidente
 CREATE PROCEDURE sp_encerrar_incidente(
     IN p_id_incidente INT,
     IN p_id_analista INT,
@@ -373,7 +371,6 @@ BEGIN
             SET MESSAGE_TEXT = 'Este incidente já está encerrado.';
     END IF;
 
-    -- data_encerramento e preenchida pelo trigger trg_data_encerramento_incidente_bu
     UPDATE Incidente
     SET status = 'Encerrado',
         licoes_aprendidas = p_licoes_aprendidas
@@ -396,7 +393,7 @@ BEGIN
     COMMIT;
 END //
 
--- procedure de promocao de alerta para incidente (transacao unica)
+-- Procedimento: transação de promoção do alerta
 CREATE PROCEDURE sp_promover_alerta(
     IN p_id_alerta INT,
     IN p_id_organizacao INT,
@@ -423,7 +420,6 @@ BEGIN
 
     START TRANSACTION;
 
-    -- trava o alerta para impedir promocao simultanea
     SELECT status INTO v_status_alerta
     FROM Alerta
     WHERE id_alerta = p_id_alerta
@@ -440,7 +436,6 @@ BEGIN
             SET MESSAGE_TEXT = @msg_promover;
     END IF;
 
-    -- triggers de escalonamento e auditoria disparam neste INSERT
     INSERT INTO Incidente (
         id_organizacao, id_alerta, id_equipe_responsavel,
         titulo, descricao, status, severidade
@@ -451,7 +446,6 @@ BEGIN
     );
     SET p_id_incidente = LAST_INSERT_ID();
 
-    -- ativos afetados recebidos como array JSON, sem repeticao
     IF p_ids_ativos IS NOT NULL THEN
         INSERT INTO Incidente_Ativo (id_incidente, id_ativo)
         SELECT DISTINCT p_id_incidente, j.id_ativo
@@ -466,7 +460,6 @@ BEGIN
     VALUES (p_id_incidente, p_id_analista, p_tipo_acao, p_descricao_acao, p_resultado_acao);
     SET v_id_acao = LAST_INSERT_ID();
 
-    -- acao inicial vinculada a equipe responsavel final (apos possivel escalonamento)
     INSERT INTO Equipe_Acao (id_acao, id_equipe)
     SELECT v_id_acao, id_equipe_responsavel
     FROM Incidente

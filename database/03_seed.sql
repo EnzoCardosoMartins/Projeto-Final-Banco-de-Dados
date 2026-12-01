@@ -1,6 +1,6 @@
 SET NAMES utf8mb4;
 
--- organizacoes atendidas pelo SOC
+-- Organizações atendidas pelo SOC
 INSERT INTO Organizacao (cnpj, nome, email) VALUES
 ('12.345.678/0001-90', 'Banco Cerrado Digital S.A.', 'seguranca@bancocerrado.com.br'),
 ('23.456.789/0001-01', 'Hospital Santa Helena Brasília', 'ti.seguranca@santahelenadf.org.br'),
@@ -13,14 +13,14 @@ INSERT INTO Organizacao (cnpj, nome, email) VALUES
 ('90.123.456/0001-78', 'VeloPay Pagamentos S.A.', 'csirt@velopay.com.br'),
 ('01.234.567/0001-89', 'Clínica Diagnóstica Vida Plena', 'seguranca@vidaplena.med.br');
 
--- equipes de operacao e resposta
+-- Equipes de operação e resposta
 INSERT INTO Equipe (nome, especialidade, nivel) VALUES
 ('Monitoramento 24x7', 'Triagem de Alertas e SIEM', 'N1 - Triagem'),
 ('Resposta a Incidentes', 'Contenção e Análise de Rede', 'N2 - Resposta'),
 ('Segurança em Nuvem e Aplicações', 'WAF, IAM e Workloads Cloud', 'N2 - Resposta'),
 ('CSIRT Forense e Ameaças', 'Malware, Forense Digital e Crises', 'N3 - CSIRT/Especialista');
 
--- analistas do SOC
+-- Analistas do SOC (senha transformada em hash pelo SHA2)
 INSERT INTO Analista (id_equipe, nome, email, senha_hash, cargo, nivel) VALUES
 (1, 'Lucas Ferreira Mendes', 'lucas.mendes@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Monitoramento', 'Júnior'),
 (1, 'Mariana Costa Oliveira', 'mariana.oliveira@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Analista de Triagem', 'Júnior'),
@@ -33,7 +33,7 @@ INSERT INTO Analista (id_equipe, nome, email, senha_hash, cargo, nivel) VALUES
 (4, 'André Luiz Cavalcanti', 'andre.cavalcanti@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Especialista Forense CSIRT', 'Sênior'),
 (4, 'Fernanda Teixeira Campos', 'fernanda.campos@socbrasil.com.br', SHA2('SocBrasil@2026', 256), 'Líder de Resposta a Crises', 'Especialista');
 
--- ativos monitorados
+-- Ativos monitorados
 INSERT INTO Ativo (id_organizacao, nome, tipo, ip, criticidade, status) VALUES
 (1, 'srv-pix-core-01', 'Servidor de Aplicação', '10.10.1.24', 'Crítica', 'Ativo'),
 (1, 'db-transacional-01', 'Banco de Dados', '10.10.2.15', 'Crítica', 'Ativo'),
@@ -49,7 +49,7 @@ INSERT INTO Ativo (id_organizacao, nome, tipo, ip, criticidade, status) VALUES
 (9, 'api-gateway-velopay', 'API Gateway', '10.90.0.10', 'Crítica', 'Ativo'),
 (10, 'pacs-imagens-01', 'Servidor PACS', '10.100.3.14', 'Alta', 'Ativo');
 
--- vulnerabilidades conhecidas
+-- Vulnerabilidades conhecidas
 INSERT INTO Vulnerabilidade (codigo_cve, descricao, severidade, cvss, data_publicacao) VALUES
 ('CVE-2024-21762', 'Escrita fora dos limites no FortiOS SSL VPN permitindo execução remota de código', 'Crítica', 9.8, '2024-02-09'),
 ('CVE-2023-4966', 'Vazamento de memória em sessões do NetScaler ADC e Gateway (Citrix Bleed)', 'Crítica', 9.4, '2023-10-10'),
@@ -64,7 +64,7 @@ INSERT INTO Vulnerabilidade (codigo_cve, descricao, severidade, cvss, data_publi
 ('CVE-2024-23897', 'Leitura arbitrária de arquivos pela CLI do Jenkins', 'Alta', 8.8, '2024-01-24'),
 ('CVE-2023-20198', 'Criação indevida de conta privilegiada na interface web do Cisco IOS XE', 'Crítica', 10.0, '2023-10-16');
 
--- registros de acesso
+-- Registros de acesso
 INSERT INTO Acesso (id_organizacao, sistema, usuario, ip, data_hora, tipo, resultado) VALUES
 (1, 'Core PIX Admin', 'svc_deploy', '185.220.101.44', '2025-11-10 02:14:22', 'SSH', 'Falha'),
 (1, 'Core PIX Admin', 'svc_deploy', '185.220.101.44', '2025-11-10 02:16:05', 'SSH', 'Sucesso'),
@@ -79,7 +79,7 @@ INSERT INTO Acesso (id_organizacao, sistema, usuario, ip, data_hora, tipo, resul
 (10, 'Servidor PACS', 'rad.claudia', '10.100.9.12', '2025-11-21 13:27:09', 'DICOM', 'Sucesso'),
 (1, 'Banco Transacional', 'dba_backup', '10.10.2.99', '2025-11-22 04:00:03', 'MySQL', 'Bloqueado');
 
--- alertas gerados pelo SIEM e sensores
+-- Alertas gerados pelo SIEM e sensores
 INSERT INTO Alerta (id_acesso, descricao, status, data_hora, tipo, severidade) VALUES
 (2, 'Login SSH bem-sucedido após 48 tentativas falhas de IP externo listado em feed Tor', 'Convertido', '2025-11-10 02:17:00', 'Força Bruta e Acesso Indevido', 'Crítica'),
 (3, 'Criptografia em massa de arquivos e criação de nota de resgate detectada no servidor de prontuário', 'Convertido', '2025-11-12 09:48:30', 'Ransomware', 'Crítica'),
@@ -95,7 +95,7 @@ INSERT INTO Alerta (id_acesso, descricao, status, data_hora, tipo, severidade) V
 (NULL, 'Detecção de domínio recém-criado imitando portal institucional em campanha de phishing', 'Em Triagem', '2025-11-23 10:12:00', 'Phishing / Brand Abuse', 'Média'),
 (NULL, 'Alerta de varredura de portas internas gerada por scanner de vulnerabilidades agendado', 'Falso Positivo', '2025-11-24 01:30:00', 'Port Scan', 'Baixa');
 
--- incidentes (triggers escalam automaticamente severidade Critica e registram historico)
+-- Incidentes (os triggers escalam os críticos e registram o histórico)
 INSERT INTO Incidente (id_organizacao, id_alerta, id_equipe_responsavel, titulo, descricao, status, severidade, data_abertura) VALUES
 (1, 1, 2, 'Acesso SSH não autorizado no servidor Core PIX', 'Conta de serviço comprometida após ataque de força bruta originado de nó de saída Tor.', 'Aberto', 'Crítica', '2025-11-10 02:25:00'),
 (2, 2, 2, 'Infecção por ransomware no servidor de prontuário', 'Detecção de criptografia rápida em compartilhamentos do PEP com impacto assistencial.', 'Em Investigação', 'Crítica', '2025-11-12 09:55:00'),
@@ -108,11 +108,11 @@ INSERT INTO Incidente (id_organizacao, id_alerta, id_equipe_responsavel, titulo,
 (9, NULL, 3, 'Exposição acidental de bucket de homologação', 'Auditoria de postura em nuvem identificou bucket com logs de teste sem restrição pública.', 'Aberto', 'Alta', '2025-11-21 09:10:00'),
 (10, NULL, 1, 'Falha na rotação de certificados TLS do portal de exames', 'Certificado próximo do vencimento gerou alertas de validação nos terminais internos.', 'Aberto', 'Baixa', '2025-11-22 15:40:00');
 
--- encerramento formal de dois incidentes usando a procedure
+-- Encerramento formal de dois incidentes pelo procedimento
 CALL sp_encerrar_incidente(7, 4, 'Aplicado rate limiting no balanceador e regras de cache para mitigar picos de login.');
 CALL sp_encerrar_incidente(8, 5, 'Reforçadas políticas de bloqueio de macros via GPO e realizado treinamento com a equipe de engenharia.');
 
--- evidencias binarias com hash SHA-256 correspondente
+-- Evidências binárias (o hash SHA-256 é calculado pelo trigger)
 INSERT INTO Evidencia (id_incidente, id_analista, descricao, nome_arquivo, tipo_mime, hash_arquivo, arquivo_binario, data_coleta) VALUES
 (1, 9, 'Captura de tela do painel SIEM exibindo sequência de falhas e login SSH', 'captura_siem_pix.png', 'image/png', '9d2c3b617b15dbe788d6da18b4978df352d9019a86eb8583afce7ccf50bce31d', UNHEX('89504e470d0a1a0a0000000d4948445200000040000000240802000000b66eabc50000005349444154789cedcf410900300cc0c0aaa97f411333117b1c8340045ce6ec7edd7041035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d6841035af0d805183e68973d80c9de0000000049454e44ae426082'), '2025-11-10 02:40:00'),
 (1, 9, 'Relatório de análise dos logs de autenticação SSH e bloqueio de IP no firewall', 'analise_logs_ssh.pdf', 'application/pdf', 'de4e07e968f08e29d9561e421dec53c08f11e44f76383229d98b27c21b81a61b', UNHEX('255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020343030203138305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203634203e3e0a73747265616d0a4254202f4631203132205466203430203132302054642028416e616c697365206465204c6f677320535348206520426c6f717565696f2049502920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333535203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3432350a2525454f460a'), '2025-11-10 03:15:00'),
@@ -127,7 +127,7 @@ INSERT INTO Evidencia (id_incidente, id_analista, descricao, nome_arquivo, tipo_
 (7, 4, 'Gráfico de métricas de requisições por segundo após mitigação no balanceador', 'metricas_mitigacao_moodle.png', 'image/png', '5f342906e04690d0e1cc6ea6ba1adfb187eec74f2ed877999a723e36b91ec198', UNHEX('89504e470d0a1a0a0000000d4948445200000040000000240802000000b66eabc50000005349444154789cedcf5109002014c0c097c250d6b4a821fc3884c102dc669dfd75c3050d6841035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d68c16317eadf1b88615cbf6e0000000049454e44ae426082'), '2025-11-18 12:15:00'),
 (9, 7, 'Evidência de revisão de políticas IAM e remoção de acesso público do bucket', 'revisao_bucket_velopay.png', 'image/png', '491228d3ebf8a90ceee524af06ee92750442a93c06d91b33645cf7bff63fa5f8', UNHEX('89504e470d0a1a0a0000000d4948445200000040000000240802000000b66eabc50000005349444154789cedcf5109002014c0c097c42c36b6a221fc3884c102dc66edf375c3050d6841035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d6841035ad0801634a0050d68c16317414c75880df7888d0000000049454e44ae426082'), '2025-11-21 10:05:00');
 
--- acoes de resposta executadas
+-- Ações de resposta executadas
 INSERT INTO Acao_Resposta (id_incidente, id_analista, tipo, descricao, data_hora, resultado) VALUES
 (1, 9, 'Bloqueio de IP', 'Bloqueado endereço 185.220.101.44 no firewall de borda e revogadas chaves SSH da conta svc_deploy.', '2025-11-10 02:35:00', 'Concluída com sucesso'),
 (1, 5, 'Rotação de Credenciais', 'Forçada troca de credenciais de serviço e habilitado MFA para acessos administrativos.', '2025-11-10 03:20:00', 'Concluída com sucesso'),
@@ -142,7 +142,7 @@ INSERT INTO Acao_Resposta (id_incidente, id_analista, tipo, descricao, data_hora
 (8, 5, 'Quarentena EDR', 'Removido documento malicioso das caixas de entrada e colocado hash em lista de bloqueio.', '2025-11-19 18:10:00', 'Ameaça neutralizada'),
 (9, 7, 'Correção de Permissão Cloud', 'Removida política pública de leitura do bucket e ativada criptografia padrão KMS.', '2025-11-21 09:40:00', 'Acesso restringido');
 
--- associacao ativos e vulnerabilidades
+-- Associação entre ativos e vulnerabilidades
 INSERT INTO Ativo_Vulnerabilidade (id_ativo, id_vulnerabilidade, data_deteccao, status_correcao) VALUES
 (1, 4, '2025-10-15', 'Mitigada'),
 (1, 9, '2025-10-20', 'Corrigida'),
@@ -159,7 +159,7 @@ INSERT INTO Ativo_Vulnerabilidade (id_ativo, id_vulnerabilidade, data_deteccao, 
 (12, 6, '2025-11-18', 'Pendente'),
 (13, 4, '2025-11-19', 'Pendente');
 
--- associacao incidentes e ativos afetados
+-- Associação entre incidentes e ativos afetados
 INSERT INTO Incidente_Ativo (id_incidente, id_ativo) VALUES
 (1, 1),
 (1, 3),
@@ -176,7 +176,7 @@ INSERT INTO Incidente_Ativo (id_incidente, id_ativo) VALUES
 (1, 2),
 (5, 3);
 
--- associacao equipes participantes nas acoes
+-- Associação entre ações e equipes participantes
 INSERT INTO Equipe_Acao (id_acao, id_equipe) VALUES
 (1, 4),
 (1, 2),
