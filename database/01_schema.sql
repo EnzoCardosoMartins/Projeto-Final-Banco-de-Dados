@@ -111,7 +111,7 @@ CREATE TABLE Evidencia (
     descricao TEXT,
     nome_arquivo VARCHAR(255) NOT NULL,
     tipo_mime VARCHAR(100) NOT NULL,
-    hash_arquivo VARCHAR(64) NOT NULL,
+    hash_arquivo VARCHAR(64) NOT NULL DEFAULT '',
     arquivo_binario LONGBLOB NOT NULL,
     data_coleta DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_evidencia_incidente FOREIGN KEY (id_incidente)

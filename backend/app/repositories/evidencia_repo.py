@@ -1,3 +1,4 @@
+import hashlib
 from app.db import get_cursor
 
 
@@ -44,13 +45,14 @@ class EvidenciaRepository:
         tipo_mime: str,
         conteudo: bytes,
     ) -> dict:
-        # hash_arquivo (SHA-256) e calculado pelo trigger trg_hash_evidencia_bi
+        descricao_limpa = descricao.strip() or None if isinstance(descricao, str) else None
+        hash_arquivo = hashlib.sha256(conteudo).hexdigest()
         sql = """
             INSERT INTO Evidencia (
                 id_incidente, id_analista, descricao, nome_arquivo,
-                tipo_mime, arquivo_binario
+                tipo_mime, hash_arquivo, arquivo_binario
             )
-            VALUES (%s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
         with get_cursor(commit=True) as (_, cursor):
             cursor.execute(
@@ -58,9 +60,10 @@ class EvidenciaRepository:
                 (
                     id_incidente,
                     id_analista,
-                    descricao,
+                    descricao_limpa,
                     nome_arquivo,
                     tipo_mime,
+                    hash_arquivo,
                     conteudo,
                 ),
             )

@@ -10,7 +10,7 @@ repo = EvidenciaRepository()
 async def enviar_evidencia(
     id_incidente: int = Form(...),
     id_analista: int = Form(...),
-    descricao: str = Form(""),
+    descricao: str | None = Form(None),
     arquivo: UploadFile = File(...),
 ):
     conteudo = await arquivo.read()
@@ -19,13 +19,14 @@ async def enviar_evidencia(
     if len(conteudo) > 25 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Arquivo excede o limite de 25 MB.")
 
-    nome_arquivo = arquivo.filename or "evidencia.bin"
+    nome_arquivo = (arquivo.filename or "").strip() or "evidencia.bin"
     tipo_mime = arquivo.content_type or "application/octet-stream"
+    descricao_limpa = descricao.strip() or None if descricao is not None else None
 
     return repo.create(
         id_incidente=id_incidente,
         id_analista=id_analista,
-        descricao=descricao or None,
+        descricao=descricao_limpa,
         nome_arquivo=nome_arquivo,
         tipo_mime=tipo_mime,
         conteudo=conteudo,
