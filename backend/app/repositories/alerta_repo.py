@@ -4,54 +4,21 @@ from app.models.schemas import AlertaCreate, AlertaUpdate, PromoverAlertaRequest
 
 
 class AlertaRepository:
+    # leituras pela view vw_alertas
+
     def list_all(self, status: str | None = None) -> list[dict]:
-        sql = """
-            SELECT
-                al.id_alerta,
-                al.id_acesso,
-                al.descricao,
-                al.status,
-                al.data_hora,
-                al.tipo,
-                al.severidade,
-                ac.sistema AS acesso_sistema,
-                ac.usuario AS acesso_usuario,
-                ac.ip AS acesso_ip,
-                ac.id_organizacao AS id_organizacao_sugerida,
-                o.nome AS nome_organizacao_sugerida
-            FROM Alerta al
-            LEFT JOIN Acesso ac ON ac.id_acesso = al.id_acesso
-            LEFT JOIN Organizacao o ON o.id_organizacao = ac.id_organizacao
-        """
+        sql = "SELECT * FROM vw_alertas"
         params: tuple = ()
         if status:
-            sql += " WHERE al.status = %s"
+            sql += " WHERE status = %s"
             params = (status,)
-        sql += " ORDER BY al.data_hora DESC, al.id_alerta DESC"
+        sql += " ORDER BY data_hora DESC, id_alerta DESC"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, params)
             return cursor.fetchall()
 
     def get_by_id(self, id_alerta: int) -> dict | None:
-        sql = """
-            SELECT
-                al.id_alerta,
-                al.id_acesso,
-                al.descricao,
-                al.status,
-                al.data_hora,
-                al.tipo,
-                al.severidade,
-                ac.sistema AS acesso_sistema,
-                ac.usuario AS acesso_usuario,
-                ac.ip AS acesso_ip,
-                ac.id_organizacao AS id_organizacao_sugerida,
-                o.nome AS nome_organizacao_sugerida
-            FROM Alerta al
-            LEFT JOIN Acesso ac ON ac.id_acesso = al.id_acesso
-            LEFT JOIN Organizacao o ON o.id_organizacao = ac.id_organizacao
-            WHERE al.id_alerta = %s
-        """
+        sql = "SELECT * FROM vw_alertas WHERE id_alerta = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_alerta,))
             return cursor.fetchone()

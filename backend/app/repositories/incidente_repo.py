@@ -1,85 +1,31 @@
 from app.db import get_connection, get_cursor
 from app.models.schemas import IncidenteCreate, IncidenteUpdate
+from app.repositories.acao_resposta_repo import formatar_acao
 
 
 class IncidenteRepository:
+    # leituras pelas views vw_incidentes, vw_incidente_ativos, vw_acoes_resposta,
+    # vw_evidencias e vw_historico_incidentes
+
     def list_all(self, status: str | None = None, severidade: str | None = None) -> list[dict]:
-        sql = """
-            SELECT
-                i.id_incidente,
-                i.id_organizacao,
-                i.id_alerta,
-                i.id_equipe_responsavel,
-                i.titulo,
-                i.descricao,
-                i.status,
-                i.severidade,
-                i.data_abertura,
-                i.data_encerramento,
-                i.licoes_aprendidas,
-                o.nome AS nome_organizacao,
-                e.nome AS nome_equipe,
-                e.nivel AS nivel_equipe,
-                COUNT(DISTINCT ia.id_ativo) AS total_ativos,
-                COUNT(DISTINCT ev.id_evidencia) AS total_evidencias
-            FROM Incidente i
-            INNER JOIN Organizacao o ON o.id_organizacao = i.id_organizacao
-            INNER JOIN Equipe e ON e.id_equipe = i.id_equipe_responsavel
-            LEFT JOIN Incidente_Ativo ia ON ia.id_incidente = i.id_incidente
-            LEFT JOIN Evidencia ev ON ev.id_incidente = i.id_incidente
-        """
+        sql = "SELECT * FROM vw_incidentes"
         conditions = []
         params = []
         if status:
-            conditions.append("i.status = %s")
+            conditions.append("status = %s")
             params.append(status)
         if severidade:
-            conditions.append("i.severidade = %s")
+            conditions.append("severidade = %s")
             params.append(severidade)
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
-
-        sql += """
-            GROUP BY
-                i.id_incidente, i.id_organizacao, i.id_alerta, i.id_equipe_responsavel,
-                i.titulo, i.descricao, i.status, i.severidade, i.data_abertura,
-                i.data_encerramento, i.licoes_aprendidas, o.nome, e.nome, e.nivel
-            ORDER BY i.data_abertura DESC, i.id_incidente DESC
-        """
+        sql += " ORDER BY data_abertura DESC, id_incidente DESC"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, tuple(params))
             return cursor.fetchall()
 
     def get_by_id(self, id_incidente: int) -> dict | None:
-        sql = """
-            SELECT
-                i.id_incidente,
-                i.id_organizacao,
-                i.id_alerta,
-                i.id_equipe_responsavel,
-                i.titulo,
-                i.descricao,
-                i.status,
-                i.severidade,
-                i.data_abertura,
-                i.data_encerramento,
-                i.licoes_aprendidas,
-                o.nome AS nome_organizacao,
-                e.nome AS nome_equipe,
-                e.nivel AS nivel_equipe,
-                COUNT(DISTINCT ia.id_ativo) AS total_ativos,
-                COUNT(DISTINCT ev.id_evidencia) AS total_evidencias
-            FROM Incidente i
-            INNER JOIN Organizacao o ON o.id_organizacao = i.id_organizacao
-            INNER JOIN Equipe e ON e.id_equipe = i.id_equipe_responsavel
-            LEFT JOIN Incidente_Ativo ia ON ia.id_incidente = i.id_incidente
-            LEFT JOIN Evidencia ev ON ev.id_incidente = i.id_incidente
-            WHERE i.id_incidente = %s
-            GROUP BY
-                i.id_incidente, i.id_organizacao, i.id_alerta, i.id_equipe_responsavel,
-                i.titulo, i.descricao, i.status, i.severidade, i.data_abertura,
-                i.data_encerramento, i.licoes_aprendidas, o.nome, e.nome, e.nivel
-        """
+        sql = "SELECT * FROM vw_incidentes WHERE id_incidente = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_incidente,))
             return cursor.fetchone()
@@ -92,20 +38,10 @@ class IncidenteRepository:
         with get_cursor() as (_, cursor):
             cursor.execute(
                 """
-                SELECT
-                    a.id_ativo,
-                    a.id_organizacao,
-                    a.nome,
-                    a.tipo,
-                    a.ip,
-                    a.criticidade,
-                    a.status,
-                    o.nome AS nome_organizacao
-                FROM Incidente_Ativo ia
-                INNER JOIN Ativo a ON a.id_ativo = ia.id_ativo
-                INNER JOIN Organizacao o ON o.id_organizacao = a.id_organizacao
-                WHERE ia.id_incidente = %s
-                ORDER BY a.nome
+                SELECT id_ativo, id_organizacao, nome, tipo, ip, criticidade, status, nome_organizacao
+                FROM vw_incidente_ativos
+                WHERE id_incidente = %s
+                ORDER BY nome
                 """,
                 (id_incidente,),
             )
@@ -113,55 +49,21 @@ class IncidenteRepository:
 
             cursor.execute(
                 """
-                SELECT
-                    ar.id_acao,
-                    ar.id_incidente,
-                    ar.id_analista,
-                    ar.tipo,
-                    ar.descricao,
-                    ar.data_hora,
-                    ar.resultado,
-                    an.nome AS nome_analista
-                FROM Acao_Resposta ar
-                INNER JOIN Analista an ON an.id_analista = ar.id_analista
-                WHERE ar.id_incidente = %s
-                ORDER BY ar.data_hora DESC, ar.id_acao DESC
+                SELECT * FROM vw_acoes_resposta
+                WHERE id_incidente = %s
+                ORDER BY data_hora DESC, id_acao DESC
                 """,
                 (id_incidente,),
             )
-            acoes = cursor.fetchall()
-            for acao in acoes:
-                cursor.execute(
-                    """
-                    SELECT e.id_equipe, e.nome
-                    FROM Equipe_Acao ea
-                    INNER JOIN Equipe e ON e.id_equipe = ea.id_equipe
-                    WHERE ea.id_acao = %s
-                    """,
-                    (acao["id_acao"],),
-                )
-                eqs = cursor.fetchall()
-                acao["equipes_ids"] = [row["id_equipe"] for row in eqs]
-                acao["equipes_nomes"] = [row["nome"] for row in eqs]
-            incidente["acoes"] = acoes
+            incidente["acoes"] = [formatar_acao(a) for a in cursor.fetchall()]
 
             cursor.execute(
                 """
-                SELECT
-                    ev.id_evidencia,
-                    ev.id_incidente,
-                    ev.id_analista,
-                    ev.descricao,
-                    ev.nome_arquivo,
-                    ev.tipo_mime,
-                    ev.hash_arquivo,
-                    OCTET_LENGTH(ev.arquivo_binario) AS tamanho_bytes,
-                    ev.data_coleta,
-                    an.nome AS nome_analista
-                FROM Evidencia ev
-                INNER JOIN Analista an ON an.id_analista = ev.id_analista
-                WHERE ev.id_incidente = %s
-                ORDER BY ev.data_coleta DESC, ev.id_evidencia DESC
+                SELECT id_evidencia, id_incidente, id_analista, descricao, nome_arquivo,
+                       tipo_mime, hash_arquivo, tamanho_bytes, data_coleta, nome_analista
+                FROM vw_evidencias
+                WHERE id_incidente = %s
+                ORDER BY data_coleta DESC, id_evidencia DESC
                 """,
                 (id_incidente,),
             )
@@ -169,18 +71,9 @@ class IncidenteRepository:
 
             cursor.execute(
                 """
-                SELECT
-                    h.id_historico,
-                    h.id_incidente,
-                    h.id_analista,
-                    h.evento,
-                    h.detalhes,
-                    h.data_registro,
-                    an.nome AS nome_analista
-                FROM Historico_Incidente h
-                LEFT JOIN Analista an ON an.id_analista = h.id_analista
-                WHERE h.id_incidente = %s
-                ORDER BY h.data_registro DESC, h.id_historico DESC
+                SELECT * FROM vw_historico_incidentes
+                WHERE id_incidente = %s
+                ORDER BY data_registro DESC, id_historico DESC
                 """,
                 (id_incidente,),
             )

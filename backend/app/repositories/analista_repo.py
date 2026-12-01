@@ -3,42 +3,17 @@ from app.models.schemas import AnalistaCreate, AnalistaUpdate
 
 
 class AnalistaRepository:
+    # leituras pela view vw_analistas (sem senha_hash);
     # a senha e transformada em hash pelo proprio MySQL com SHA2(..., 256)
 
     def list_all(self) -> list[dict]:
-        sql = """
-            SELECT
-                a.id_analista,
-                a.id_equipe,
-                a.nome,
-                a.email,
-                a.cargo,
-                a.nivel,
-                e.nome AS nome_equipe,
-                e.nivel AS nivel_equipe
-            FROM Analista a
-            INNER JOIN Equipe e ON e.id_equipe = a.id_equipe
-            ORDER BY a.id_analista DESC
-        """
+        sql = "SELECT * FROM vw_analistas ORDER BY id_analista DESC"
         with get_cursor() as (_, cursor):
             cursor.execute(sql)
             return cursor.fetchall()
 
     def get_by_id(self, id_analista: int) -> dict | None:
-        sql = """
-            SELECT
-                a.id_analista,
-                a.id_equipe,
-                a.nome,
-                a.email,
-                a.cargo,
-                a.nivel,
-                e.nome AS nome_equipe,
-                e.nivel AS nivel_equipe
-            FROM Analista a
-            INNER JOIN Equipe e ON e.id_equipe = a.id_equipe
-            WHERE a.id_analista = %s
-        """
+        sql = "SELECT * FROM vw_analistas WHERE id_analista = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_analista,))
             return cursor.fetchone()

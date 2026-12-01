@@ -2,44 +2,24 @@ from app.db import get_connection, get_cursor
 from app.models.schemas import AcaoRespostaCreate
 
 
+def formatar_acao(acao: dict) -> dict:
+    # a view vw_acoes_resposta agrega as equipes da acao em texto (GROUP_CONCAT)
+    ids = acao.get("equipes_ids")
+    nomes = acao.get("equipes_nomes")
+    acao["equipes_ids"] = [int(x) for x in ids.split(",")] if ids else []
+    acao["equipes_nomes"] = nomes.split("||") if nomes else []
+    return acao
+
+
 class AcaoRespostaRepository:
-    def _attach_equipes(self, cursor, acoes: list[dict]) -> list[dict]:
-        for acao in acoes:
-            cursor.execute(
-                """
-                SELECT e.id_equipe, e.nome
-                FROM Equipe_Acao ea
-                INNER JOIN Equipe e ON e.id_equipe = ea.id_equipe
-                WHERE ea.id_acao = %s
-                """,
-                (acao["id_acao"],),
-            )
-            rows = cursor.fetchall()
-            acao["equipes_ids"] = [r["id_equipe"] for r in rows]
-            acao["equipes_nomes"] = [r["nome"] for r in rows]
-        return acoes
+    # leitura pela view vw_acoes_resposta
 
     def get_by_id(self, id_acao: int) -> dict | None:
-        sql = """
-            SELECT
-                ar.id_acao,
-                ar.id_incidente,
-                ar.id_analista,
-                ar.tipo,
-                ar.descricao,
-                ar.data_hora,
-                ar.resultado,
-                an.nome AS nome_analista
-            FROM Acao_Resposta ar
-            INNER JOIN Analista an ON an.id_analista = ar.id_analista
-            WHERE ar.id_acao = %s
-        """
+        sql = "SELECT * FROM vw_acoes_resposta WHERE id_acao = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_acao,))
             row = cursor.fetchone()
-            if not row:
-                return None
-            return self._attach_equipes(cursor, [row])[0]
+        return formatar_acao(row) if row else None
 
     def create(self, payload: AcaoRespostaCreate) -> dict:
         with get_connection(autocommit=False) as conn:

@@ -103,14 +103,15 @@ que roda em Docker e é criado automaticamente por três scripts:
 
 \begin{itemize}
   \item \texttt{01\_schema.sql} — as 14 tabelas e suas restrições;
-  \item \texttt{02\_routines.sql} — uma \emph{view}, seis \emph{triggers} e
+  \item \texttt{02\_routines.sql} — 15 \emph{views}, seis \emph{triggers} e
         duas \emph{stored procedures};
   \item \texttt{03\_seed.sql} — dados de exemplo.
 \end{itemize}
 
 A proposta do projeto é que \textbf{as regras de negócio fiquem no banco}.
-O \emph{backend} (Python/FastAPI) é uma camada fina: executa SQL escrito à
-mão e parametrizado (sem ORM) ou chama as \emph{procedures}, e repassa à
+O \emph{backend} (Python/FastAPI) é uma camada fina: lê os dados somente
+pelas \emph{views}, grava com SQL escrito à mão e parametrizado (sem ORM) ou
+chamando as \emph{procedures}, e repassa à
 tela as mensagens de erro geradas pelo próprio MySQL. O \emph{frontend}
 (React) só conversa com a API.
 
@@ -175,10 +176,17 @@ recusado pelo MySQL com o erro \texttt{Check constraint
 \section{Regras Automáticas no Banco}
 
 O comportamento do sistema é definido no arquivo \texttt{02\_routines.sql}
-por três tipos de objeto: uma \emph{view}, \emph{triggers} e
+por três tipos de objeto: \emph{views}, \emph{triggers} e
 \emph{stored procedures}.
 
 \subsection{Conceitos}
+
+\begin{blocoazul}{View (visão)}
+Uma consulta \texttt{SELECT} guardada no banco com um nome. Ela não armazena
+dados: a cada leitura o MySQL executa a consulta sobre as tabelas, então o
+resultado está sempre atualizado. Para quem usa, a \emph{view} se comporta
+como uma tabela: \texttt{SELECT * FROM vw\_alertas WHERE status = 'Novo'}.
+\end{blocoazul}
 
 \begin{blocoazul}{Trigger (gatilho)}
 Código que o banco executa \textbf{sozinho} quando uma linha é inserida,
@@ -225,14 +233,52 @@ COMMIT;
 \end{verbatim}
 \end{codigo}
 
-\subsection{View}
+\subsection{Views}
 
-A \emph{view} \texttt{vw\_incidentes\_criticos\_abertos} é uma consulta
-salva: lista os incidentes de severidade Alta ou Crítica que ainda não foram
-encerrados, já com o nome da organização, a equipe responsável e o total de
-ativos e evidências de cada um. O painel principal do sistema lê dessa
-\emph{view}. Como há duas junções independentes (ativos e evidências), a
-contagem usa \texttt{COUNT(DISTINCT ...)} para não contar linhas repetidas.
+\textbf{Toda leitura do sistema passa por uma \emph{view}.} Os
+\emph{repositories} do \emph{backend} não fazem junções nem cálculos: apenas
+\texttt{SELECT * FROM vw\_...}, acrescentando o filtro (\texttt{WHERE}) e a
+ordenação (\texttt{ORDER BY}) pedidos pela tela. As junções, contagens e
+agregações ficam definidas no banco.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+\textcolor{unbazul}{\textbf{View}} & \textcolor{unbazul}{\textbf{O que entrega}} \\
+\midrule
+\texttt{vw\_organizacoes}, \texttt{vw\_equipes}, \texttt{vw\_vulnerabilidades} & Cadastros simples \\
+\texttt{vw\_analistas}           & Analista com nome e nível da equipe; \textbf{sem} a coluna \texttt{senha\_hash} \\
+\texttt{vw\_acessos}             & Acesso com o nome da organização \\
+\texttt{vw\_alertas}             & Alerta com o acesso de origem e a organização sugerida (\texttt{LEFT JOIN}) \\
+\texttt{vw\_ativos}              & Ativo com a organização e o total de vulnerabilidades (\texttt{COUNT}) \\
+\texttt{vw\_ativo\_vulnerabilidades} & Relação N:M com os dados da CVE \\
+\texttt{vw\_incidentes}          & Incidente com organização, equipe e totais de ativos e evidências \\
+\texttt{vw\_incidente\_ativos}   & Ativos afetados por cada incidente (N:M) \\
+\texttt{vw\_acoes\_resposta}     & Ação com o analista e as equipes envolvidas (\texttt{GROUP\_CONCAT}) \\
+\texttt{vw\_evidencias}          & Evidência com tamanho do arquivo (\texttt{OCTET\_LENGTH}), analista e incidente \\
+\texttt{vw\_historico\_incidentes} & Trilha de auditoria com o nome do analista \\
+\texttt{vw\_incidentes\_criticos\_abertos} & Incidentes Altos/Críticos não encerrados (painel) \\
+\texttt{vw\_dashboard\_kpis}     & Os indicadores do painel em uma única linha (subconsultas \texttt{COUNT}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Alguns detalhes:
+\begin{itemize}
+  \item \textbf{Segurança:} \texttt{vw\_analistas} não expõe o \emph{hash}
+        da senha; quem lê pela \emph{view} nunca o recebe.
+  \item \textbf{Contagens corretas:} em \texttt{vw\_incidentes} há duas
+        junções independentes (ativos e evidências), então a contagem usa
+        \texttt{COUNT(DISTINCT ...)} para não contar linhas repetidas.
+  \item \textbf{N:M em uma linha:} \texttt{vw\_acoes\_resposta} junta as
+        equipes de cada ação com \texttt{GROUP\_CONCAT}, evitando uma
+        consulta extra por ação.
+  \item \textbf{Escrita:} \emph{views} com junção não aceitam
+        \texttt{INSERT}/\texttt{UPDATE}; por isso as gravações vão direto às
+        tabelas ou passam pelas \emph{procedures}, e os \emph{triggers} agem
+        sobre elas.
+\end{itemize}
 
 \subsection{Triggers}
 
@@ -374,9 +420,7 @@ testada diretamente no MySQL e pela API:
 \section{Declaração de Uso de IA}
 
 \begin{blocoazul}{Ferramentas e Escopo}
-Utilização do \textbf{Claude} (Anthropic), via Claude Code, como apoio na
-estruturação e formatação deste relatório em \LaTeX{}. Conteúdo revisado,
-validado e dominado pelos alunos.
+Utilizado na criação do frontend e como ferramenta de consulta
 \end{blocoazul}
 
 \end{document}

@@ -3,24 +3,15 @@ from app.db import get_cursor
 
 
 class EvidenciaRepository:
+    # leituras pela view vw_evidencias
+
     def get_metadata_by_id(self, id_evidencia: int) -> dict | None:
         sql = """
-            SELECT
-                ev.id_evidencia,
-                ev.id_incidente,
-                ev.id_analista,
-                ev.descricao,
-                ev.nome_arquivo,
-                ev.tipo_mime,
-                ev.hash_arquivo,
-                OCTET_LENGTH(ev.arquivo_binario) AS tamanho_bytes,
-                ev.data_coleta,
-                an.nome AS nome_analista,
-                i.titulo AS titulo_incidente
-            FROM Evidencia ev
-            INNER JOIN Analista an ON an.id_analista = ev.id_analista
-            INNER JOIN Incidente i ON i.id_incidente = ev.id_incidente
-            WHERE ev.id_evidencia = %s
+            SELECT id_evidencia, id_incidente, id_analista, descricao, nome_arquivo,
+                   tipo_mime, hash_arquivo, tamanho_bytes, data_coleta,
+                   nome_analista, titulo_incidente
+            FROM vw_evidencias
+            WHERE id_evidencia = %s
         """
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_evidencia,))
@@ -29,7 +20,7 @@ class EvidenciaRepository:
     def get_binary_by_id(self, id_evidencia: int) -> dict | None:
         sql = """
             SELECT id_evidencia, nome_arquivo, tipo_mime, hash_arquivo, arquivo_binario
-            FROM Evidencia
+            FROM vw_evidencias
             WHERE id_evidencia = %s
         """
         with get_cursor() as (_, cursor):

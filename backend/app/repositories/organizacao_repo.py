@@ -3,22 +3,16 @@ from app.models.schemas import OrganizacaoCreate, OrganizacaoUpdate
 
 
 class OrganizacaoRepository:
+    # leituras pela view vw_organizacoes
+
     def list_all(self) -> list[dict]:
-        sql = """
-            SELECT id_organizacao, cnpj, nome, email
-            FROM Organizacao
-            ORDER BY id_organizacao DESC
-        """
+        sql = "SELECT * FROM vw_organizacoes ORDER BY id_organizacao DESC"
         with get_cursor() as (_, cursor):
             cursor.execute(sql)
             return cursor.fetchall()
 
     def get_by_id(self, id_organizacao: int) -> dict | None:
-        sql = """
-            SELECT id_organizacao, cnpj, nome, email
-            FROM Organizacao
-            WHERE id_organizacao = %s
-        """
+        sql = "SELECT * FROM vw_organizacoes WHERE id_organizacao = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_organizacao,))
             return cursor.fetchone()

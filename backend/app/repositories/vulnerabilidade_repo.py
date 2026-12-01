@@ -3,10 +3,11 @@ from app.models.schemas import VulnerabilidadeCreate, VulnerabilidadeUpdate
 
 
 class VulnerabilidadeRepository:
+    # leituras pela view vw_vulnerabilidades
+
     def list_all(self) -> list[dict]:
         sql = """
-            SELECT id_vulnerabilidade, codigo_cve, descricao, severidade, cvss, data_publicacao
-            FROM Vulnerabilidade
+            SELECT * FROM vw_vulnerabilidades
             ORDER BY FIELD(severidade, 'Crítica', 'Alta', 'Média', 'Baixa'), cvss DESC
         """
         with get_cursor() as (_, cursor):
@@ -14,11 +15,7 @@ class VulnerabilidadeRepository:
             return cursor.fetchall()
 
     def get_by_id(self, id_vulnerabilidade: int) -> dict | None:
-        sql = """
-            SELECT id_vulnerabilidade, codigo_cve, descricao, severidade, cvss, data_publicacao
-            FROM Vulnerabilidade
-            WHERE id_vulnerabilidade = %s
-        """
+        sql = "SELECT * FROM vw_vulnerabilidades WHERE id_vulnerabilidade = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_vulnerabilidade,))
             return cursor.fetchone()

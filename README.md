@@ -7,7 +7,7 @@ Projeto final da disciplina de Banco de Dados (Universidade de Brasília — UnB
 - **Banco de Dados (`database/`):** MySQL 8.0 via Docker Compose com execução automática de:
   - `01_schema.sql`: 11 entidades principais + 3 tabelas associativas N:M (14 tabelas), com restrições `CHECK` de validação.
   - `02_routines.sql`:
-    - View `vw_incidentes_criticos_abertos`.
+    - 15 views: toda leitura do backend é feita por elas (`vw_organizacoes`, `vw_equipes`, `vw_analistas`, `vw_vulnerabilidades`, `vw_ativos`, `vw_ativo_vulnerabilidades`, `vw_acessos`, `vw_alertas`, `vw_incidentes`, `vw_incidente_ativos`, `vw_acoes_resposta`, `vw_evidencias`, `vw_historico_incidentes`, `vw_dashboard_kpis` e `vw_incidentes_criticos_abertos`).
     - Triggers de incidente: `trg_escalar_incidente_critico_bi` (escalonamento para N3), `trg_auditar_incidente_ai` (auditoria da abertura), `trg_data_encerramento_incidente_bu` (data de encerramento) e `trg_auditar_status_incidente_au` (auditoria de mudança de status).
     - Triggers de evidência: `trg_hash_evidencia_bi` / `trg_hash_evidencia_bu` (hash SHA-256 calculado pelo banco).
     - Stored Procedures `sp_encerrar_incidente` e `sp_promover_alerta` (promoção de alerta para incidente em transação única).

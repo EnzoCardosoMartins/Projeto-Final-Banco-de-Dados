@@ -3,10 +3,11 @@ from app.models.schemas import EquipeCreate, EquipeUpdate
 
 
 class EquipeRepository:
+    # leituras pela view vw_equipes
+
     def list_all(self) -> list[dict]:
         sql = """
-            SELECT id_equipe, nome, especialidade, nivel
-            FROM Equipe
+            SELECT * FROM vw_equipes
             ORDER BY FIELD(nivel, 'N1 - Triagem', 'N2 - Resposta', 'N3 - CSIRT/Especialista'), id_equipe
         """
         with get_cursor() as (_, cursor):
@@ -14,11 +15,7 @@ class EquipeRepository:
             return cursor.fetchall()
 
     def get_by_id(self, id_equipe: int) -> dict | None:
-        sql = """
-            SELECT id_equipe, nome, especialidade, nivel
-            FROM Equipe
-            WHERE id_equipe = %s
-        """
+        sql = "SELECT * FROM vw_equipes WHERE id_equipe = %s"
         with get_cursor() as (_, cursor):
             cursor.execute(sql, (id_equipe,))
             return cursor.fetchone()
