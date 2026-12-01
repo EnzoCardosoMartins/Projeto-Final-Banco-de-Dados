@@ -1,0 +1,185 @@
+digraph Modelo_Relacional_SOC {
+  graph [
+    rankdir=LR,
+    splines=ortho,
+    nodesep=0.5,
+    ranksep=0.9,
+    fontname="Helvetica",
+    bgcolor="white",
+    dpi=300
+  ];
+  node [shape=plain, fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9, color="#475569"];
+
+  Organizacao [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Organizacao</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_organizacao"><U><B>PK</B> id_organizacao</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT">UQ cnpj</TD><TD ALIGN="RIGHT">VARCHAR(18) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">nome</TD><TD ALIGN="RIGHT">VARCHAR(150) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">email</TD><TD ALIGN="RIGHT">VARCHAR(150)</TD></TR>
+    </TABLE>
+  >];
+
+  Equipe [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Equipe</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_equipe"><U><B>PK</B> id_equipe</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT">nome</TD><TD ALIGN="RIGHT">VARCHAR(120) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">especialidade</TD><TD ALIGN="RIGHT">VARCHAR(120)</TD></TR>
+      <TR><TD ALIGN="LEFT">nivel</TD><TD ALIGN="RIGHT">ENUM('N1','N2','N3') NN</TD></TR>
+    </TABLE>
+  >];
+
+  Analista [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Analista</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_analista"><U><B>PK</B> id_analista</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_equipe"><I>FK</I> id_equipe</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">nome</TD><TD ALIGN="RIGHT">VARCHAR(120) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">UQ email</TD><TD ALIGN="RIGHT">VARCHAR(150) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">senha_hash</TD><TD ALIGN="RIGHT">VARCHAR(255) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">cargo / nivel</TD><TD ALIGN="RIGHT">VARCHAR(100/50)</TD></TR>
+    </TABLE>
+  >];
+
+  Ativo [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Ativo</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_ativo"><U><B>PK</B> id_ativo</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_organizacao"><I>FK</I> id_organizacao</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">nome / tipo / ip</TD><TD ALIGN="RIGHT">VARCHAR(120/80/45)</TD></TR>
+      <TR><TD ALIGN="LEFT">criticidade</TD><TD ALIGN="RIGHT">ENUM NN</TD></TR>
+      <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="RIGHT">ENUM NN</TD></TR>
+    </TABLE>
+  >];
+
+  Vulnerabilidade [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Vulnerabilidade</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_vulnerabilidade"><U><B>PK</B> id_vulnerabilidade</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT">UQ codigo_cve</TD><TD ALIGN="RIGHT">VARCHAR(30) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">descricao</TD><TD ALIGN="RIGHT">TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">severidade</TD><TD ALIGN="RIGHT">ENUM NN</TD></TR>
+      <TR><TD ALIGN="LEFT">cvss / data_publicacao</TD><TD ALIGN="RIGHT">DECIMAL(3,1) / DATE</TD></TR>
+    </TABLE>
+  >];
+
+  Acesso [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Acesso</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_acesso"><U><B>PK</B> id_acesso</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_organizacao"><I>FK</I> id_organizacao</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">sistema / usuario / ip</TD><TD ALIGN="RIGHT">VARCHAR(100/100/45)</TD></TR>
+      <TR><TD ALIGN="LEFT">data_hora / tipo</TD><TD ALIGN="RIGHT">DATETIME / VARCHAR(80)</TD></TR>
+      <TR><TD ALIGN="LEFT">resultado</TD><TD ALIGN="RIGHT">ENUM NN</TD></TR>
+    </TABLE>
+  >];
+
+  Alerta [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Alerta</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_alerta"><U><B>PK</B> id_alerta</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_acesso"><I>FK</I> id_acesso</TD><TD ALIGN="RIGHT">INT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">descricao / tipo</TD><TD ALIGN="RIGHT">TEXT / VARCHAR(100)</TD></TR>
+      <TR><TD ALIGN="LEFT">status / severidade</TD><TD ALIGN="RIGHT">ENUM NN / ENUM NN</TD></TR>
+      <TR><TD ALIGN="LEFT">data_hora</TD><TD ALIGN="RIGHT">DATETIME</TD></TR>
+    </TABLE>
+  >];
+
+  Incidente [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#991B1B">
+      <TR><TD BGCOLOR="#991B1B" COLSPAN="2"><FONT COLOR="white"><B>Incidente</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_incidente"><U><B>PK</B> id_incidente</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_organizacao"><I>FK</I> id_organizacao</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_alerta"><I>FK</I> id_alerta</TD><TD ALIGN="RIGHT">INT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_equipe_responsavel"><I>FK</I> id_equipe_responsavel</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">titulo / descricao</TD><TD ALIGN="RIGHT">VARCHAR(150) NN / TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">status / severidade</TD><TD ALIGN="RIGHT">ENUM NN / ENUM NN</TD></TR>
+      <TR><TD ALIGN="LEFT">data_abertura / encerr.</TD><TD ALIGN="RIGHT">DATETIME / DATETIME</TD></TR>
+      <TR><TD ALIGN="LEFT">licoes_aprendidas</TD><TD ALIGN="RIGHT">TEXT NULL</TD></TR>
+    </TABLE>
+  >];
+
+  Evidencia [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Evidencia</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_evidencia"><U><B>PK</B> id_evidencia</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_incidente"><I>FK</I> id_incidente</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_analista"><I>FK</I> id_analista</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">nome_arquivo / tipo_mime</TD><TD ALIGN="RIGHT">VARCHAR(255/100) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">hash_arquivo</TD><TD ALIGN="RIGHT">VARCHAR(64) NN</TD></TR>
+      <TR><TD ALIGN="LEFT">arquivo_binario</TD><TD ALIGN="RIGHT">LONGBLOB NN</TD></TR>
+      <TR><TD ALIGN="LEFT">data_coleta</TD><TD ALIGN="RIGHT">DATETIME</TD></TR>
+    </TABLE>
+  >];
+
+  Acao_Resposta [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Acao_Resposta</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_acao"><U><B>PK</B> id_acao</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_incidente"><I>FK</I> id_incidente</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_analista"><I>FK</I> id_analista</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">tipo / descricao</TD><TD ALIGN="RIGHT">VARCHAR(100) / TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">data_hora / resultado</TD><TD ALIGN="RIGHT">DATETIME / VARCHAR(150)</TD></TR>
+    </TABLE>
+  >];
+
+  Historico_Incidente [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1E3A8A">
+      <TR><TD BGCOLOR="#1E3A8A" COLSPAN="2"><FONT COLOR="white"><B>Historico_Incidente</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_historico"><U><B>PK</B> id_historico</U></TD><TD ALIGN="RIGHT">INT AUTO_INC</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_incidente"><I>FK</I> id_incidente</TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_analista"><I>FK</I> id_analista</TD><TD ALIGN="RIGHT">INT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">evento / detalhes</TD><TD ALIGN="RIGHT">VARCHAR(100) NN / TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">data_registro</TD><TD ALIGN="RIGHT">DATETIME</TD></TR>
+    </TABLE>
+  >];
+
+  Ativo_Vulnerabilidade [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#0F766E">
+      <TR><TD BGCOLOR="#0F766E" COLSPAN="2"><FONT COLOR="white"><B>Ativo_Vulnerabilidade</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_ativo"><U><B>PK,FK</B> id_ativo</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_vulnerabilidade"><U><B>PK,FK</B> id_vulnerabilidade</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT">data_deteccao</TD><TD ALIGN="RIGHT">DATE</TD></TR>
+      <TR><TD ALIGN="LEFT">status_correcao</TD><TD ALIGN="RIGHT">ENUM NN</TD></TR>
+    </TABLE>
+  >];
+
+  Incidente_Ativo [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#0F766E">
+      <TR><TD BGCOLOR="#0F766E" COLSPAN="2"><FONT COLOR="white"><B>Incidente_Ativo</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_incidente"><U><B>PK,FK</B> id_incidente</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_ativo"><U><B>PK,FK</B> id_ativo</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+    </TABLE>
+  >];
+
+  Equipe_Acao [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#0F766E">
+      <TR><TD BGCOLOR="#0F766E" COLSPAN="2"><FONT COLOR="white"><B>Equipe_Acao</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_acao"><U><B>PK,FK</B> id_acao</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+      <TR><TD ALIGN="LEFT" PORT="id_equipe"><U><B>PK,FK</B> id_equipe</U></TD><TD ALIGN="RIGHT">INT NN</TD></TR>
+    </TABLE>
+  >];
+
+  // FKs (filha -> pai)
+  Analista:id_equipe -> Equipe:id_equipe;
+  Ativo:id_organizacao -> Organizacao:id_organizacao;
+  Acesso:id_organizacao -> Organizacao:id_organizacao;
+  Alerta:id_acesso -> Acesso:id_acesso;
+  Incidente:id_organizacao -> Organizacao:id_organizacao;
+  Incidente:id_alerta -> Alerta:id_alerta;
+  Incidente:id_equipe_responsavel -> Equipe:id_equipe;
+  Evidencia:id_incidente -> Incidente:id_incidente;
+  Evidencia:id_analista -> Analista:id_analista;
+  Acao_Resposta:id_incidente -> Incidente:id_incidente;
+  Acao_Resposta:id_analista -> Analista:id_analista;
+  Historico_Incidente:id_incidente -> Incidente:id_incidente;
+  Historico_Incidente:id_analista -> Analista:id_analista;
+  Ativo_Vulnerabilidade:id_ativo -> Ativo:id_ativo;
+  Ativo_Vulnerabilidade:id_vulnerabilidade -> Vulnerabilidade:id_vulnerabilidade;
+  Incidente_Ativo:id_incidente -> Incidente:id_incidente;
+  Incidente_Ativo:id_ativo -> Ativo:id_ativo;
+  Equipe_Acao:id_acao -> Acao_Resposta:id_acao;
+  Equipe_Acao:id_equipe -> Equipe:id_equipe;
+}
