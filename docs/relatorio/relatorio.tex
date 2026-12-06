@@ -22,7 +22,7 @@
 \usepackage[hidelinks]{hyperref}
 
 % diagramas: pasta docs/diagrams do projeto (ou diagrams/ ao lado do .tex no Overleaf)
-\graphicspath{{../docs/diagrams/}{diagrams/}{./}}
+\graphicspath{{../diagrams/}{../docs/diagrams/}{diagrams/}{./}}
 
 % Paleta UnB
 \definecolor{unbazul}{HTML}{003366}
@@ -80,6 +80,8 @@
   {\color{unbazul}\fontsize{28}{34}\selectfont Sistema de Gestão de\\[4pt] Incidentes de Segurança — SOC\par}
   \vspace{0.8cm}
   {\color{unbazul}\Large Relatório do Banco de Dados\par}
+  \vspace{1.6cm}
+  {\large https://github.com/EnzoCardosoMartins/Projeto-Final-Banco-de-Dados\par}
   \vspace{1.6cm}
   {\large Enzo Cardoso Martins — 242010033\par}
   \vspace{4pt}
@@ -170,6 +172,32 @@ recusado pelo MySQL com o erro \texttt{Check constraint
   \includegraphics[width=\textwidth]{modelo_relacional.png}
   \caption{Modelo relacional lógico (14 tabelas). Setas: chave estrangeira $\rightarrow$ chave primária.}
   \label{fig:relacional}
+\end{figure}
+
+\subsection{Camada de Mapeamento e Persistência}
+
+O acesso da interface gráfica ao banco de dados é realizado sem ORM, com
+mapeamento explícito entre objetos JSON/Pydantic e as colunas relacionais.
+Tomando a tabela central \texttt{Incidente} como referência
+(Figura~\ref{fig:persistencia}), a página React
+\texttt{IncidentesPage.jsx} aciona o cliente HTTP \texttt{api.js}, que envia
+requisições REST JSON para o roteador FastAPI (\texttt{routers/incidentes.py}).
+Após validação pelos modelos Pydantic (\texttt{IncidenteCreate},
+\texttt{IncidenteUpdate}, \texttt{IncidenteOut} e
+\texttt{EncerrarIncidenteRequest} em \texttt{models/schemas.py}), o repositório
+\texttt{IncidenteRepository} (\texttt{repositories/incidente\_repo.py}) obtém
+conexões do \emph{pool} \texttt{soc\_pool} (\texttt{db.py}) e executa comandos
+SQL parametrizados (\texttt{\%s}) ou \texttt{cursor.callproc}, convertendo cada
+linha retornada por \texttt{cursor(dictionary=True)} em dicionários Python e
+repassando eventuais violações (\texttt{1062}, \texttt{1451}, \texttt{1452},
+\texttt{1644} e \texttt{3819}) pelo \texttt{mysql\_exception\_handler} em
+\texttt{app/main.py}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_mapeamento_persistencia.png}
+  \caption{Camada de mapeamento e persistência da tabela \texttt{Incidente}: fluxo ponta a ponta React $\rightarrow$ FastAPI/Pydantic $\rightarrow$ DAO Python sem ORM $\rightarrow$ MySQL 8.0 e correspondência 1:1 atributo $\leftrightarrow$ coluna.}
+  \label{fig:persistencia}
 \end{figure}
 
 % ===============================================================
